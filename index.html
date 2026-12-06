@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bytebox">
+<meta name="theme-color" content="#3f7aa9">
+<meta name="color-scheme" content="light">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Bytebox</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ============ Base ============ */
+:root{color-scheme:light;--bg:#eef5fb;--card:#fff;--ink:#14314f;--mut:#5b7089;--line:#d7e4f1;--hd:#3f7aa9;--lime:#d6f0ff;--danger:#c63d2a;
+  --sl:env(safe-area-inset-left);--sr:env(safe-area-inset-right);--sb:env(safe-area-inset-bottom)}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,sans-serif;overflow-x:clip;
+  padding-bottom:calc(96px + var(--sb));-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+input,select{-webkit-user-select:text;user-select:text}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--hd);outline-offset:2px}
+.hd :focus-visible{outline-color:#fff}
+.wrap{max-width:640px;margin:0 auto;padding:0 max(16px,var(--sr)) 0 max(16px,var(--sl))}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ============ Cabecera ============ */
+.hd{background:var(--hd);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 0 10px}
+.hd .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.hd h1{flex:1;margin:0;font-size:20px;line-height:1.2;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{flex:none;text-align:right;font-size:12px;color:#e8f1f8;line-height:1.3;white-space:nowrap}
+.meta b{display:block;color:#fff;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.meta b.ok{color:var(--lime)}
+.blocks{display:flex;gap:5px;margin-top:8px}
+.blk{flex:1;max-width:78px;height:38px;border-radius:11px;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;gap:4px;font-weight:800;font-size:16px;font-variant-numeric:tabular-nums;transition:opacity .25s}
+.blk svg{width:21px;height:21px;fill:none;stroke:color-mix(in srgb,var(--c) 62%,#fff);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.blk.z{opacity:.55}.blk.z b{color:var(--lime)}
+.bar{display:flex;height:4px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;transition:width .35s}
+@media (max-width:400px){.blk svg{width:18px;height:18px}.hd h1{font-size:18px}}
+
+/* ============ Tarjetas y lista de hoy ============ */
+.meal{background:var(--card);border:1px solid var(--line);border-radius:16px;margin:16px 0;padding:6px 0 8px}
+.mh{display:flex;justify-content:space-between;align-items:center;padding:10px 16px 4px;gap:10px}
+.mh h2{font-size:20px;margin:0;font-weight:800}
+.mh span{color:var(--mut);font-size:14px;white-space:nowrap}
+.list{list-style:none;margin:0;padding:0}
+.list li{transition:opacity .2s,transform .2s}
+.list li.out{opacity:0;transform:translateX(28px)}
+.it{display:flex;align-items:center;gap:14px;width:100%;min-height:50px;padding:8px 16px;background:none;border:0;text-align:left;font-size:17px}
+.box{width:24px;height:24px;border-radius:7px;border:2.5px solid var(--c);flex:none;display:grid;place-items:center}
+.it .n{margin-left:auto;color:var(--mut);font-size:13px;white-space:nowrap}
+.done .it{color:var(--mut);text-decoration:line-through}
+.done .box{background:var(--c)}
+.done .box::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:translate(0,-1px) rotate(45deg)}
+details summary{list-style:none;cursor:pointer;display:flex;gap:8px;align-items:center;min-height:44px}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"›";font-size:18px;transition:transform .2s}
+details[open] summary::before{transform:rotate(90deg)}
+.done summary{padding:8px 16px;color:var(--mut);font-size:14px;border-top:1px solid var(--line);margin-top:4px}
+.allok{padding:4px 16px 10px;color:var(--mut);font-size:15px}
+.empty{text-align:center;color:var(--mut);padding:40px 16px}
+.lnk{background:none;border:0;color:var(--mut);font-size:14px;text-decoration:underline;padding:12px 4px;min-height:44px}
+.lnk.arm{color:var(--danger);font-weight:600}
+.foot{color:var(--mut);font-size:13px;text-align:center;margin:8px 0 20px}
+
+/* ============ Plan ============ */
+.ed .mh{padding:10px 12px 6px 16px}
+.ed input{border:1px solid var(--line);background:var(--bg);border-radius:10px;height:44px;padding:0 12px;font-size:16px;width:100%}
+.mname{font-weight:800;font-size:18px!important}
+.row{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px}
+.row .gname{flex:1}
+.gwrap{display:flex;flex:none}
+.gi{width:24px;height:24px;fill:none;stroke:var(--c);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.step{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;flex:none}
+.step button{width:38px;height:44px;border:0;background:none;font-size:20px}
+.step b{min-width:22px;text-align:center;font-variant-numeric:tabular-nums}
+.x{width:36px;height:44px;border:0;background:none;color:var(--mut);font-size:22px;flex:none;border-radius:10px}
+.x.arm{color:#fff;background:var(--danger);font-size:13px;width:auto;padding:0 10px;font-weight:600}
+.add{display:block;width:calc(100% - 28px);margin:6px 14px;min-height:44px;border:1.5px dashed var(--line);background:none;border-radius:10px;color:var(--mut);font-weight:600}
+.btn{display:block;width:100%;min-height:52px;border:0;border-radius:14px;background:var(--hd);color:#fff;font-weight:700;font-size:16px;margin:4px 0 8px}
+.btn.arm{background:var(--danger)}
+.btn.ghost{background:none;color:var(--danger);border:1.5px solid currentColor}
+.meal .btn{width:calc(100% - 24px);margin:6px 12px 12px}
+.hint{color:var(--mut);font-size:14px;margin:16px 2px 0}
+.hint2{color:var(--mut);font-size:14px;margin:2px 16px 10px}
+.gl{flex:1;font-size:16px;font-weight:600}
+.tot{flex:none;width:72px!important;padding:0!important;text-align:center;font-weight:700}
+.rs .row{justify-content:space-between;flex-wrap:wrap;padding:6px 12px 10px 16px}
+.rs label{color:var(--mut);font-size:15px}
+select{height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:0 12px;font-size:16px;font-weight:600}
+.fab{position:fixed;right:max(14px,var(--sr));bottom:calc(104px + var(--sb));height:36px;padding:0 16px;border-radius:18px;border:0;background:var(--hd);color:#fff;font-weight:700;font-size:14px;z-index:6;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+.fab::before{content:"";position:absolute;inset:-6px}
+.fab[hidden]{display:none}
+
+/* ============ Historial y mediciones ============ */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stats b{display:block;font-size:clamp(24px,7vw,32px);font-weight:800;line-height:1.1}
+.stats span{font-size:13px;color:var(--mut)}
+.hist{list-style:none;margin:0 0 16px;padding:4px 0;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.hist li{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.2em;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid var(--line)}
+.hist li:first-child{border-top:0}
+.hist .d{font-size:15px;white-space:nowrap}
+.hist .d small{display:block;font-size:12px;color:var(--mut)}
+.hb{height:10px;border-radius:6px;background:var(--line);overflow:hidden}
+.hb i{display:block;height:100%;background:var(--hd)}
+.hb i.hi{background:#3d9c61}.hb i.lo{background:#e3a12a}
+.hist b{text-align:right;font-variant-numeric:tabular-nums}
+.med{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:16px 0}
+.med h2{font-size:18px;margin:0 0 6px;font-weight:800}
+.med summary{color:var(--hd);font-weight:700;font-size:15px}
+.medf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
+.medf label{font-size:13px;color:var(--mut);display:flex;flex-direction:column;gap:4px}
+.medf .full{grid-column:1/-1}
+.medf input{height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:0 10px;font-size:16px;width:100%}
+.gr{margin-top:10px;display:grid;gap:12px}
+.gr h3{font-size:14px;margin:0 0 2px;font-weight:700;color:var(--mut)}
+.gr svg{width:100%;height:110px;display:block}
+@media (min-width:600px){.gr{grid-template-columns:1fr 1fr}}
+
+/* ============ Barra de pestañas y aviso ============ */
+.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + var(--sb));width:min(calc(100% - 28px),420px);display:flex;gap:6px;padding:6px;border-radius:24px;background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);border:1px solid rgba(0,0,0,.06);box-shadow:0 10px 30px rgba(0,0,0,.16);z-index:5}
+.tabs a{flex:1;border-radius:18px;padding:7px 0 6px;color:var(--mut);text-decoration:none;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:54px;transition:background .2s,color .2s}
+.tabs a[aria-current=page]{color:var(--hd);background:color-mix(in srgb,var(--hd) 12%,transparent)}
+.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--sb));background:#16221c;color:#fff;border-radius:12px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:10px;font-size:15px;z-index:7;width:max-content;max-width:calc(100% - 24px);box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.toast[hidden],.toast button[hidden]{display:none}
+.toast span{padding:8px 10px 8px 0}
+.toast button{background:none;border:0;color:var(--lime);font-weight:700;min-height:40px;padding:0 10px}
+
+/* ============ iPhone en horizontal ============ */
+@media (orientation:landscape) and (max-height:500px){
+  body{padding-bottom:calc(70px + var(--sb))}
+  .tabs{bottom:calc(6px + var(--sb));padding:4px;width:min(calc(100% - 28px),380px)}
+  .tabs a{flex-direction:row;justify-content:center;gap:6px;min-height:44px;padding:0;font-size:13px}
+  .tabs svg{width:20px;height:20px}
+  .toast{bottom:calc(62px + var(--sb))}
+  .fab{bottom:calc(66px + var(--sb))}
+}
+</style></head><body>
+
+<header class="hd"><div class="wrap">
+  <div class="top"><h1 id="dlabel">Hoy</h1><div class="meta"><span id="rst">Reinicio 3 AM</span><b id="pct">0%</b></div></div>
+  <div class="blocks" id="chips" aria-label="Porciones que te quedan hoy"></div>
+  <div class="bar" id="bar" aria-hidden="true"></div>
+</div></header>
+
+<main class="wrap">
+  <section id="v-hoy" class="view" aria-label="Hoy"></section>
+  <section id="v-plan" class="view" aria-label="Plan" hidden></section>
+  <section id="v-historial" class="view" aria-label="Historial" hidden></section>
+  <p class="foot" id="foot"></p>
+</main>
+
+<nav class="tabs" aria-label="Secciones">
+  <a href="#hoy" data-t="hoy"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-40 12 12)"><path d="M9.5 2.5v4a2.5 2.5 0 0 0 5 0v-4M12 2.5v6.5M12 9v12.5"/></g><g transform="rotate(40 12 12)"><path d="M12 21.5V2.5c2.6 1.6 3.6 5.2 3 9.5H12"/></g></svg>Hoy</a>
+  <a href="#plan" data-t="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.5"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="M9 11h6M9 15h6"/></svg>Plan</a>
+  <a href="#historial" data-t="historial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16"/><path d="m7.5 15 3.5-4 3 2.5 5-6.5"/></svg>Historial</a>
+</nav>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="tmsg"></span><button id="undo" type="button">Deshacer</button></div>
+<button class="fab" id="fab" data-act="addmeal" type="button" hidden>+ Comida</button>
+<datalist id="groups"><option value="Proteína"><option value="Carbohidrato"><option value="Grasa"><option value="Fruta"><option value="Verdura"><option value="Lácteo"><option value="Legumbre"></datalist>
+
+<script>
+'use strict';
+{
+/* =====================================================================
+   1. Configuración
+   ===================================================================== */
+// Clave de guardado: no cambiarla, o se pierden los datos ya guardados en el iPhone.
+const STORAGE_KEY = 'porciones.v1';
+const DEFAULT_RESET_HOUR = 3;
+
+// Reparto de la pauta de la nutricionista (Andrea Álvarez, 16 nov 2026).
+// Totales del día: 12 proteínas, 3 carbohidratos, 4 verduras, 2 frutas, 2 lácteos, 1 grasa.
+const PAUTA = [
+  {name:'Desayuno',          rows:[['Proteína',3],['Carbohidrato',1],['Lácteo',1]]},
+  {name:'Almuerzo',          rows:[['Proteína',5],['Carbohidrato',1],['Verdura',2]]},
+  {name:'Snack de la tarde', rows:[['Fruta',2],['Lácteo',1],['Grasa',1]]},
+  {name:'Noche',             rows:[['Proteína',4],['Carbohidrato',1],['Verdura',2]]},
+];
+
+// Mediciones de los informes de la nutricionista. Para cargar un informe nuevo,
+// se agrega una línea aquí: la app la suma sola la próxima vez que se abra.
+const MEDICIONES = [
+  {d:'2026-08-25', peso:84.2, grasa:15.3, musc:36.6, imc:29.1, p6:83,   p8:107},
+  {d:'2026-10-13', peso:86.1, grasa:15.8, musc:36.5, imc:29.8, p6:87,   p8:110},
+  {d:'2026-11-10', peso:83.7, grasa:14.9, musc:34.8, imc:29,   p6:80.5, p8:100.5},
+];
+const MED_FIELDS = [ // [clave, nombre, en gráfico]
+  ['peso','Peso (kg)',1], ['grasa','Masa grasa (kg)',1], ['musc','Masa muscular (kg)',1],
+  ['imc','IMC (kg/m²)',0], ['p6','Suma 6 pliegues (mm)',0], ['p8','Suma 8 pliegues (mm)',1],
+];
+
+// Reparto sugerido de los totales diarios entre las comidas de la pauta.
+const SPLIT = {names:PAUTA.map(m=>m.name), weights:[.25,.35,.15,.25]};
+
+/* =====================================================================
+   2. Utilidades
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2, 9);
+const p2 = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const toDate = k => { const [y,m,d] = k.split('-').map(Number); return new Date(y, m-1, d); };
+const nextKey = k => { const d = toDate(k); d.setDate(d.getDate()+1); return ymd(d); };
+const hfmt = n => (n%12 || 12) + (n<12 ? ' AM' : ' PM');
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const dateLabel = (k, o) => cap(toDate(k).toLocaleDateString('es-CL', o || {weekday:'long', day:'numeric', month:'long'}));
+const norm = g => String(g).trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const pct = (a, b) => b ? Math.round(a/b*100) : 0;
+const byDate = (a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0;
+
+/* Grupos de alimento: tipo, color e ícono */
+const kindOf = g => { const k = norm(g);
+  return /prote|carne|pollo|pescad|huevo/.test(k) ? 'p' : /carbo|fideo|pasta|cereal|pan$|arroz/.test(k) ? 'c'
+    : /verdu|vegetal|ensalad/.test(k) ? 'v' : /frut/.test(k) ? 'f' : /gras|lipid|aceit/.test(k) ? 'g'
+    : /lact|leche|yogur|queso/.test(k) ? 'l' : /legum|poroto|lenteja/.test(k) ? 'b' : ''; };
+const KIND_COLOR = {p:'#e2553f', c:'#e3a12a', v:'#3d9c61', f:'#d84a83', g:'#b5b832', l:'#4d86c8', b:'#a0703c'};
+const colorOf = g => { const k = kindOf(g); if (k) return KIND_COLOR[k];
+  let h = 0; for (const c of norm(g)) h = (h*31 + c.charCodeAt(0)) % 360; return 'hsl('+h+' 50% 48%)'; };
+const ICONS = {
+  p:'<path d="M5.5 14.5C3 11 4.5 5.5 10.5 4.5c5.5-.9 9.5 2.2 9 6.8-.4 4-3.8 7.4-8.3 8-2.8.3-4.8-1.4-5.7-4.8z"/><circle cx="10" cy="11" r="2.2"/><path d="M13.5 8.5c2 .2 3.5 1.5 3.7 3.4"/>',
+  c:'<path d="M3 12h18a9 8 0 0 1-18 0z"/><path d="M8 12c0-2 1.6-2.4 1.6-4.4S8 5.2 8 3.2M12 12c0-2 1.6-2.4 1.6-4.4S12 5.2 12 3.2M16 12c0-2 1.6-2.4 1.6-4.4"/>',
+  v:'<path d="M12 20.5c-4.6 0-8-3.2-8-7.3 0-1.7.7-3 1.8-3.9C6.3 6.4 8.8 4 12 4s5.7 2.4 6.2 5.3c1.1.9 1.8 2.2 1.8 3.9 0 4.1-3.4 7.3-8 7.3z"/><path d="M12 20.5V10M12 20.5c-2.6-1.6-3.7-4.4-3.3-7.8M12 20.5c2.6-1.6 3.7-4.4 3.3-7.8"/>',
+  f:'<circle cx="12" cy="13.5" r="7.3"/><path d="M8.5 6.8 12 8.6l3.5-1.8M12 8.6V4"/>',
+  g:'<path d="M10 2.5h4M10.5 2.5v4L8 9.8V19a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V9.8l-2.5-3.3v-4"/><path d="M8 13h8M12 15.2c-.9 1-1.3 1.7-1.3 2.3a1.3 1.3 0 0 0 2.6 0c0-.6-.4-1.3-1.3-2.3z"/>',
+  l:'<path d="M8 3h8M8.5 3v3L6.5 9v11a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V9l-2-3V3"/><path d="M6.5 12h11"/>',
+  b:'<path d="M9 4.5c3.5-2 7.5.2 7.5 3.8 0 2.4-2 3.2-1.4 5.2.8 2.6-.5 5.5-4.3 6-4 .5-6.8-2.6-6.3-6.6.3-3.4 1.7-6.6 4.5-8.4z"/><path d="M10.5 9.5c-1 1.3-1.4 3-1 4.6"/>',
+  x:'<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.2"/>',
+};
+const icon = (g, cls) => '<svg viewBox="0 0 24 24"'+(cls ? ' class="'+cls+'"' : '')+' aria-hidden="true">'+ICONS[kindOf(g) || 'x']+'</svg>';
+
+/* =====================================================================
+   3. Estado y guardado (localStorage del iPhone)
+   ===================================================================== */
+let S; // estado: {plan, day:{key,checked}, hist, med, medSeeded, reset, t}
+const resetHour = () => (S && S.reset != null) ? S.reset : DEFAULT_RESET_HOUR;
+// El "día" de la app empieza a la hora de reinicio: a las 2:30 AM todavía cuenta como ayer.
+const dayKey = () => ymd(new Date(Date.now() - resetHour()*3600e3));
+const planFromPauta = () => PAUTA.map(m => ({id:uid(), name:m.name, rows:m.rows.map(([g,n]) => ({id:uid(), g, n}))}));
+
+function load() {
+  let j = null;
+  try { j = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) {}
+  const ok = j && Array.isArray(j.plan) && j.day && typeof j.day.key === 'string' && Array.isArray(j.hist);
+  const s = ok ? j : {plan:planFromPauta(), day:{key:'', checked:{}}, hist:[], t:0};
+  s.day.checked = s.day.checked || {};
+  s.med = Array.isArray(s.med) ? s.med : [];
+  s.medSeeded = Array.isArray(s.medSeeded) ? s.medSeeded : [];
+  for (const m of s.plan) { m.rows = Array.isArray(m.rows) ? m.rows : [];
+    for (const r of m.rows) { r.g = String(r.g ?? ''); r.n = Math.max(0, Math.min(20, Math.round(+r.n || 0))); } }
+  // Suma las mediciones de los informes que aún no se hayan cargado (una sola vez cada una).
+  for (const x of MEDICIONES) if (!s.medSeeded.includes(x.d)) {
+    s.medSeeded.push(x.d);
+    if (!s.med.some(y => y.d === x.d)) s.med.push({...x});
+  }
+  return s;
+}
+
+let warnedSave = false;
+function save() {
+  S.t = Date.now();
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(S)); }
+  catch (e) { if (!warnedSave) { warnedSave = true; toast('No se pudo guardar en este teléfono'); } }
+}
+
+function stats() {
+  let done = 0, total = 0; const groups = {};
+  for (const m of S.plan) for (const r of m.rows) {
+    const name = r.g.trim() || 'Sin nombre', g = groups[name] = groups[name] || {d:0, t:0};
+    for (let i = 0; i < r.n; i++) { total++; g.t++; if (S.day.checked[m.id+'|'+r.id+'|'+i]) { done++; g.d++; } }
+  }
+  return {done, total, groups};
+}
+
+// Cierra el día si pasó la hora de reinicio: guarda su % y cuenta como 0% los días sin abrir la app.
+function roll() {
+  const now = dayKey();
+  if (S.day.key === now) return false;
+  if (!S.day.key || S.day.key > now) { S.day.key = now; save(); return true; } // estado nuevo o cambio de hora
+  const st = stats(), add = [{d:S.day.key, done:st.done, total:st.total}];
+  for (let k = nextKey(S.day.key), n = 0; k < now && n < 60; k = nextKey(k), n++) add.push({d:k, done:0, total:st.total, none:1});
+  const ds = new Set(add.map(a => a.d));
+  S.hist = S.hist.filter(h => !ds.has(h.d)).concat(add).sort(byDate).slice(-400);
+  S.day = {key:now, checked:{}};
+  save(); return true;
+}
+
+/* =====================================================================
+   4. Pantallas
+   ===================================================================== */
+function renderHead() {
+  const st = stats(), p = pct(st.done, st.total), full = st.total && st.done === st.total;
+  $('#dlabel').textContent = dateLabel(S.day.key);
+  $('#rst').textContent = 'Reinicio ' + hfmt(resetHour());
+  $('#pct').textContent = full ? '100% ✓' : p + '%';
+  $('#pct').className = full ? 'ok' : '';
+  const gs = Object.entries(st.groups).filter(([, v]) => v.t);
+  $('#bar').innerHTML = gs.map(([k, v]) => '<i style="width:'+(v.d/st.total*100)+'%;background:'+colorOf(k)+'"></i>').join('');
+  $('#chips').innerHTML = gs.map(([k, v]) => { const q = v.t - v.d;
+    return '<div class="blk'+(q ? '' : ' z')+'" role="img" style="--c:'+colorOf(k)+'" aria-label="'+esc(k)+': quedan '+q+' de '+v.t+'">'+icon(k)+'<b aria-hidden="true">'+(q || '✓')+'</b></div>'; }).join('');
+}
+
+const openDone = new Set(); // comidas con la sección "marcadas" abierta
+function itemHTML(m, r, i, on) {
+  const k = m.id+'|'+r.id+'|'+i, name = r.g.trim() ? r.g.trim().toLowerCase() : 'algo';
+  return '<li><button class="it" type="button" data-k="'+esc(k)+'" aria-pressed="'+(on ? 'true' : 'false')+'" style="--c:'+colorOf(r.g)+'">'+
+    '<span class="box" aria-hidden="true"></span><span class="nm">1 porción de '+esc(name)+'</span><span class="n">'+(i+1)+' de '+r.n+'</span></button></li>';
+}
+function renderHoy() {
+  const v = $('#v-hoy');
+  if (!S.plan.length) { v.innerHTML = '<p class="empty">Todavía no tienes comidas.<br>Ve a <a href="#plan">Plan</a> para armar tu dieta.</p>'; return; }
+  v.innerHTML = S.plan.map(m => {
+    let todo = '', done = '', nd = 0, nt = 0;
+    for (const r of m.rows) for (let i = 0; i < r.n; i++) { nt++;
+      if (S.day.checked[m.id+'|'+r.id+'|'+i]) { nd++; done += itemHTML(m, r, i, true); } else todo += itemHTML(m, r, i, false); }
+    return '<div class="meal"><div class="mh"><h2>'+esc(m.name || 'Sin nombre')+'</h2><span>'+nd+'/'+nt+'</span></div>'+
+      (todo ? '<ul class="list">'+todo+'</ul>' : '<p class="allok">'+(nt ? 'Listo ✓' : 'Sin porciones; agrégalas en Plan.')+'</p>')+
+      (done ? '<details class="done" data-m="'+m.id+'"'+(openDone.has(m.id) ? ' open' : '')+'><summary>'+nd+(nd === 1 ? ' marcada' : ' marcadas')+'</summary><ul class="list">'+done+'</ul></details>' : '')+'</div>';
+  }).join('') + '<p style="text-align:center"><button class="lnk" type="button" data-act="uncheck">Desmarcar todo de hoy</button></p>';
+}
+
+function renderPlan() {
+  const meals = S.plan.map(m => '<div class="meal ed"><div class="mh"><input class="mname" data-m="'+m.id+'" value="'+esc(m.name)+'" aria-label="Nombre de la comida" placeholder="Nombre de la comida" enterkeyhint="done">'+
+    '<button class="x" type="button" data-act="delmeal" data-m="'+m.id+'" aria-label="Eliminar '+esc(m.name || 'comida')+'">×</button></div>'+
+    m.rows.map(r => { const g = esc(r.g.trim() || 'porción');
+      return '<div class="row" style="--c:'+colorOf(r.g)+'"><span class="gwrap">'+icon(r.g, 'gi')+'</span>'+
+      '<input class="gname" list="groups" data-m="'+m.id+'" data-r="'+r.id+'" value="'+esc(r.g)+'" aria-label="Tipo de porción" placeholder="Ej: Proteína" enterkeyhint="done">'+
+      '<div class="step"><button type="button" data-act="dec" data-m="'+m.id+'" data-r="'+r.id+'" aria-label="Una '+g+' menos">−</button><b aria-label="'+r.n+' porciones">'+r.n+'</b>'+
+      '<button type="button" data-act="inc" data-m="'+m.id+'" data-r="'+r.id+'" aria-label="Una '+g+' más">+</button></div>'+
+      '<button class="x" type="button" data-act="delrow" data-m="'+m.id+'" data-r="'+r.id+'" aria-label="Quitar '+g+'">×</button></div>'; }).join('')+
+    '<button class="add" type="button" data-act="addrow" data-m="'+m.id+'">+ Agregar tipo de porción</button></div>').join('');
+
+  const pauta = '<div class="meal ed"><div class="mh"><h2>Pauta de la nutri</h2></div><p class="hint2">Carga el reparto: desayuno, almuerzo, snack de la tarde y noche. Reemplaza el plan actual.</p>'+
+    '<button class="btn" type="button" data-act="pauta">Cargar pauta</button></div>';
+
+  const totals = {}; for (const m of S.plan) for (const r of m.rows) { const k = r.g.trim(); if (k) totals[k] = (totals[k] || 0) + r.n; }
+  const gs = Object.keys(totals);
+  const split = '<div class="meal ed"><div class="mh"><h2>Sugerido por comida</h2></div>'+(gs.length
+    ? '<p class="hint2">Pon el total del día de cada grupo. Lo repartimos entre '+SPLIT.names.join(', ').toLowerCase().replace(/, ([^,]*)$/, ' y $1')+'.</p>'+
+      gs.map(g => '<div class="row" style="--c:'+colorOf(g)+'"><span class="gwrap">'+icon(g, 'gi')+'</span><span class="gl">'+esc(g)+'</span>'+
+        '<input class="tot" type="number" inputmode="numeric" min="0" max="60" data-tot="'+esc(g)+'" value="'+totals[g]+'" aria-label="Total diario de '+esc(g)+'"></div>').join('')+
+      '<button class="btn" type="button" data-act="split">Repartir en '+SPLIT.names.length+' comidas</button>'
+    : '<p class="hint2">Agrega tipos de porción en las comidas para repartirlas.</p>')+'</div>';
+
+  const reset = '<div class="meal ed rs"><div class="mh"><h2>Reinicio del día</h2></div><div class="row"><label for="reset">El día se cierra y se reinicia a las</label><select id="reset">'+
+    Array.from({length:24}, (_, i) => '<option value="'+i+'"'+(resetHour() === i ? ' selected' : '')+'>'+hfmt(i)+'</option>').join('')+'</select></div></div>';
+
+  const data = '<div class="meal ed"><div class="mh"><h2>Datos</h2></div><p class="hint2">Borra el historial y las mediciones. El plan se mantiene.</p>'+
+    '<button class="btn ghost" type="button" data-act="wipe">Borrar todos los datos</button></div>';
+
+  $('#v-plan').innerHTML = meals + pauta + split + reset + data +
+    '<p class="hint">Escribe cualquier grupo (proteína, carbohidrato, lácteo…). Los cambios se aplican al tiro en la lista de hoy.</p>';
+}
+
+function lineSVG(pts, label) {
+  const v = pts.filter(p => typeof p.y === 'number' && isFinite(p.y));
+  if (v.length < 2) return '<p class="hint2" style="margin:0">Hacen falta dos mediciones para ver la línea.</p>';
+  const W = 340, H = 110, P = 24;
+  let mn = Math.min(...v.map(p => p.y)), mx = Math.max(...v.map(p => p.y));
+  if (mn === mx) { mn -= 1; mx += 1; }
+  const pad = (mx - mn) * .2; mn -= pad; mx += pad;
+  const X = i => (P + (W - 2*P) * i / (v.length - 1)).toFixed(1), Y = y => (H - P - (H - 2*P) * (y - mn) / (mx - mn)).toFixed(1);
+  const path = v.map((p, i) => (i ? 'L' : 'M') + X(i) + ' ' + Y(p.y)).join(' ');
+  const dots = v.map((p, i) => '<circle cx="'+X(i)+'" cy="'+Y(p.y)+'" r="4" fill="var(--hd)"/>'+
+    '<text x="'+X(i)+'" y="'+(Y(p.y) - 9)+'" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">'+esc(String(p.y).replace('.', ','))+'</text>'+
+    '<text x="'+X(i)+'" y="'+(H - 4)+'" text-anchor="middle" font-size="10" fill="var(--mut)">'+esc(p.x.slice(8)+'/'+p.x.slice(5, 7))+'</text>').join('');
+  const desc = v.map(p => p.x + ': ' + p.y).join('; ');
+  return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(label+'. '+desc)+'"><path d="'+path+'" fill="none" stroke="var(--hd)" stroke-width="2.5" stroke-linejoin="round"/>'+dots+'</svg>';
+}
+
+function medHTML() {
+  const med = S.med.slice().sort(byDate), last = med[med.length - 1];
+  const field = ([k, l]) => '<label>'+l+'<input id="m-'+k+'" type="number" inputmode="decimal" step="0.1" min="0"></label>';
+  return '<section class="med" aria-labelledby="medh"><h2 id="medh">Mediciones</h2>'+
+    (last ? '<p class="hint2" style="margin:0 0 4px">Último informe: '+esc(dateLabel(last.d, {day:'numeric', month:'long', year:'numeric'}))+'</p>' : '')+
+    '<div class="gr">'+MED_FIELDS.filter(f => f[2]).map(([k, l]) => '<div><h3>'+l+'</h3>'+lineSVG(med.map(x => ({x:x.d, y:x[k]})), l)+'</div>').join('')+'</div>'+
+    '<details style="margin-top:10px"><summary>Agregar una medición a mano</summary><div class="medf">'+
+    '<label class="full">Fecha<input id="m-d" type="date" value="'+ymd(new Date())+'"></label>'+MED_FIELDS.map(field).join('')+
+    '<button class="btn full" type="button" data-act="medsave">Guardar medición</button></div></details></section>';
+}
+
+function renderHist() {
+  const st = stats(), today = dayKey(), rows = S.hist.filter(h => h.total).slice().reverse();
+  const avg = days => { const lim = toDate(today); lim.setDate(lim.getDate() - days); const L = ymd(lim);
+    const xs = rows.filter(h => h.d >= L); return xs.length ? Math.round(xs.reduce((a, h) => a + h.done/h.total, 0) / xs.length * 100) + '%' : '—'; };
+  const li = (d, sub, p) => '<li><span class="d">'+esc(dateLabel(d, {weekday:'short', day:'numeric', month:'short'}))+(sub ? '<small>'+sub+'</small>' : '')+'</span>'+
+    '<span class="hb" aria-hidden="true"><i class="'+(p >= 80 ? 'hi' : p < 50 ? 'lo' : '')+'" style="width:'+p+'%"></i></span><b>'+p+'%</b></li>';
+  $('#v-historial').innerHTML =
+    '<div class="stats"><div><b>'+avg(7)+'</b><span>Promedio 7 días</span></div><div><b>'+avg(30)+'</b><span>Promedio 30 días</span></div><div><b>'+rows.length+'</b><span>Días cerrados</span></div></div>'+
+    '<ul class="hist" aria-label="Cumplimiento por día">'+li(S.day.key, 'hoy, en curso', pct(st.done, st.total))+
+    rows.map(h => li(h.d, h.none ? 'sin marcar' : h.done+' de '+h.total, pct(h.done, h.total))).join('')+'</ul>'+
+    (rows.length ? '' : '<p class="hint">Cada día se cierra a la hora de reinicio y su porcentaje queda guardado aquí. Los días en que no abras la app cuentan como 0%.</p>')+
+    medHTML()+
+    '<div class="med"><h2>Exportar</h2><p class="hint2" style="margin:0 0 8px">Un archivo de Excel con dos hojas: los días cerrados y las mediciones.</p>'+
+    '<button class="btn" type="button" data-act="export">Exportar a Excel</button></div>';
+}
+
+function route() {
+  const h = location.hash.slice(1), r = ['hoy', 'plan', 'historial'].includes(h) ? h : 'hoy';
+  for (const s of document.querySelectorAll('.view')) s.hidden = s.id !== 'v-'+r;
+  for (const a of document.querySelectorAll('.tabs a')) { if (a.dataset.t === r) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
+  $('#fab').hidden = r !== 'plan';
+  return r;
+}
+function render() {
+  renderHead();
+  const r = route();
+  if (r === 'hoy') renderHoy(); else if (r === 'plan') renderPlan(); else renderHist();
+}
+
+/* =====================================================================
+   5. Exportar a Excel (.xlsx real, sin librerías)
+   ===================================================================== */
+const CRC_TABLE = (() => { const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_TABLE[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+
+// Empaqueta archivos en un ZIP sin comprimir (lo que es un .xlsx por dentro).
+function zip(files) {
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  for (const [name, text] of files) {
+    const n = enc.encode(name), data = enc.encode(text), crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(8, 0, true);
+    h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, n.length, true);
+    parts.push(h, n, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true);
+    c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, n.length, true); c.setUint32(42, off, true);
+    central.push(c, n);
+    off += 30 + n.length + data.length;
+  }
+  const size = central.reduce((a, x) => a + x.byteLength, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...central, e], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+
+// Una fila de hoja: textos como texto, números como número. Estilo 1 = encabezado, 2 = porcentaje.
+function sheetXML(rows, widths) {
+  const col = i => String.fromCharCode(65 + i);
+  const cell = (v, r, i, s) => { const ref = col(i) + r, st = s ? ' s="'+s+'"' : '';
+    if (v == null || v === '') return '';
+    return typeof v === 'number' ? '<c r="'+ref+'"'+st+'><v>'+v+'</v></c>' : '<c r="'+ref+'" t="inlineStr"'+st+'><is><t>'+esc(v)+'</t></is></c>'; };
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+    '<cols>'+widths.map((w, i) => '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')+'</cols><sheetData>'+
+    rows.map((row, ri) => '<row r="'+(ri+1)+'">'+row.cells.map((v, i) => cell(v, ri+1, i, ri === 0 ? 1 : (row.pctCol === i ? 2 : 0))).join('')+'</row>').join('')+
+    '</sheetData></worksheet>';
+}
+
+function buildXlsx() {
+  const days = [{cells:['Fecha', 'Día', 'Porciones marcadas', 'Porciones totales', 'Cumplimiento', 'Nota']}].concat(
+    S.hist.filter(h => h.total).slice().sort(byDate).map(h => ({pctCol:4,
+      cells:[h.d, dateLabel(h.d, {weekday:'long'}), h.done, h.total, Math.round(h.done/h.total*1000)/1000, h.none ? 'Sin abrir la app' : '']})));
+  const med = [{cells:['Fecha'].concat(MED_FIELDS.map(f => f[1]))}].concat(
+    S.med.slice().sort(byDate).map(x => ({cells:[x.d].concat(MED_FIELDS.map(([k]) => typeof x[k] === 'number' && isFinite(x[k]) ? x[k] : ''))})));
+  const ct = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
+  return zip([
+    ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'+
+      '<Override PartName="/xl/workbook.xml" ContentType="'+ct+'.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="'+ct+'.styles+xml"/>'+
+      '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="'+ct+'.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="'+ct+'.worksheet+xml"/></Types>'],
+    ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'+
+      '<sheets><sheet name="Días" sheetId="1" r:id="rId1"/><sheet name="Mediciones" sheetId="2" r:id="rId2"/></sheets></workbook>'],
+    ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'+
+      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>'+
+      '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+      '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'+
+      '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'+
+      '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'+
+      '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'+
+      '<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'+
+      '<xf numFmtId="9" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>'+
+      '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+    ['xl/worksheets/sheet1.xml', sheetXML(days, [12, 12, 19, 17, 14, 16])],
+    ['xl/worksheets/sheet2.xml', sheetXML(med, [12].concat(MED_FIELDS.map(() => 20)))],
+  ]);
+}
+
+async function exportExcel() {
+  const name = 'Bytebox ' + ymd(new Date()) + '.xlsx', blob = buildXlsx();
+  // En el iPhone, el menú Compartir permite "Guardar en Archivos", Mail o AirDrop.
+  try {
+    const file = new File([blob], name, {type:blob.type});
+    if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file]}); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+/* =====================================================================
+   6. Interacción
+   ===================================================================== */
+let toastTimer = null, lastChecked = null;
+function toast(msg, undoKey) {
+  lastChecked = undoKey || null;
+  $('#tmsg').textContent = msg;
+  $('#undo').hidden = !undoKey;
+  $('#toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('#toast').hidden = true; }, 4000);
+}
+
+const findMeal = id => S.plan.find(m => m.id === id);
+const findRow = (mid, rid) => { const m = findMeal(mid); return m ? m.rows.find(r => r.id === rid) : null; };
+
+// Acciones que borran algo piden un segundo toque dentro de 3 segundos.
+let armed = null;
+function confirmTap(el, key, text) {
+  if (armed === key) { armed = null; return true; }
+  armed = key; el.classList.add('arm'); el.textContent = text;
+  setTimeout(() => { if (armed === key) { armed = null; render(); } }, 3000);
+  return false;
+}
+const commit = () => { save(); render(); };
+
+const ACTIONS = {
+  uncheck(t) { if (confirmTap(t, 'uncheck', 'Toca otra vez para desmarcar todo')) { S.day.checked = {}; commit(); } },
+  inc(t, d) { const r = findRow(d.m, d.r); if (r) { r.n = Math.min(20, r.n + 1); commit(); } },
+  dec(t, d) { const r = findRow(d.m, d.r); if (r) { r.n = Math.max(0, r.n - 1); commit(); } },
+  delrow(t, d) { const m = findMeal(d.m); if (m) { m.rows = m.rows.filter(r => r.id !== d.r); commit(); } },
+  addrow(t, d) { const m = findMeal(d.m); if (!m) return; m.rows.push({id:uid(), g:'', n:1}); commit();
+    const ins = document.querySelectorAll('.gname[data-m="'+m.id+'"]'); ins[ins.length - 1]?.focus(); },
+  addmeal() { if (location.hash !== '#plan') return; S.plan.push({id:uid(), name:'', rows:[]}); commit();
+    const ins = document.querySelectorAll('.mname'); ins[ins.length - 1]?.focus(); },
+  delmeal(t, d) { if (confirmTap(t, 'm'+d.m, '¿Eliminar?')) { S.plan = S.plan.filter(m => m.id !== d.m); commit(); } },
+  pauta(t) { if (confirmTap(t, 'pauta', 'Toca otra vez para reemplazar el plan')) { S.plan = planFromPauta(); commit(); toast('Pauta cargada'); } },
+  split(t) {
+    const per = SPLIT.names.map(() => ({}));
+    for (const inp of document.querySelectorAll('.tot')) {
+      const g = inp.dataset.tot, T = Math.max(0, Math.min(60, Math.round(+inp.value || 0)));
+      const raw = SPLIT.weights.map(w => T*w), fl = raw.map(Math.floor); // reparto por restos mayores
+      const order = raw.map((x, i) => [x - fl[i], i]).sort((a, b) => b[0] - a[0]);
+      for (let j = 0; j < T - fl.reduce((a, b) => a + b, 0); j++) fl[order[j][1]]++;
+      fl.forEach((c, i) => { if (c > 0) per[i][g] = c; });
+    }
+    if (!confirmTap(t, 'split', 'Toca otra vez para reemplazar el plan')) return;
+    S.plan = SPLIT.names.map((name, i) => ({id:uid(), name, rows:Object.entries(per[i]).map(([g, n]) => ({id:uid(), g, n}))}));
+    commit();
+  },
+  medsave() {
+    const val = id => document.getElementById(id).value, x = {d:val('m-d')};
+    for (const [k] of MED_FIELDS) { const n = parseFloat(String(val('m-'+k)).replace(',', '.')); if (isFinite(n) && n >= 0) x[k] = n; }
+    if (!/^\d{4}-\d\d-\d\d$/.test(x.d)) { toast('Pon la fecha de la medición'); return; }
+    if (MED_FIELDS.every(([k]) => x[k] == null)) { toast('Escribe al menos un valor'); return; }
+    S.med = S.med.filter(y => y.d !== x.d).concat([x]); commit(); toast('Medición guardada');
+  },
+  wipe(t) { if (confirmTap(t, 'wipe', 'Toca otra vez para borrar todo')) { S.hist = []; S.med = []; S.day = {key:dayKey(), checked:{}}; commit(); toast('Datos borrados'); } },
+  export() { exportExcel(); },
+};
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  const d = t.dataset;
+  if (d.k !== undefined) { // marcar o desmarcar una porción
+    // Si el día cambió con la app abierta, se cierra el día anterior y el toque cuenta para hoy.
+    const rolled = roll();
+    const on = rolled || !S.day.checked[d.k];
+    if (on) S.day.checked[d.k] = 1; else delete S.day.checked[d.k];
+    save(); renderHead();
+    if (on) { toast('Marcaste ' + t.querySelector('.nm').textContent, d.k);
+      if (rolled) render(); else { t.closest('li').classList.add('out'); setTimeout(render, 210); } }
+    else render();
+    return;
+  }
+  if (t.id === 'undo') { if (lastChecked) { delete S.day.checked[lastChecked]; lastChecked = null; commit(); } $('#toast').hidden = true; return; }
+  if (d.act && ACTIONS[d.act]) ACTIONS[d.act](t, d);
+});
+document.addEventListener('input', e => {
+  const t = e.target, d = t.dataset;
+  if (t.classList.contains('mname')) { const m = findMeal(d.m); if (m) { m.name = t.value; save(); } }
+  else if (t.classList.contains('gname')) { const r = findRow(d.m, d.r); if (!r) return;
+    r.g = t.value; t.parentElement.style.setProperty('--c', colorOf(t.value));
+    t.parentElement.querySelector('.gwrap').innerHTML = icon(t.value, 'gi'); save(); renderHead(); }
+});
+document.addEventListener('change', e => { if (e.target.id === 'reset') { S.reset = +e.target.value; save(); roll(); render(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.mname,.gname')) e.target.blur(); });
+document.addEventListener('toggle', e => { const m = e.target.dataset && e.target.dataset.m;
+  if (e.target.tagName === 'DETAILS' && m) e.target.open ? openDone.add(m) : openDone.delete(m); }, true);
+addEventListener('hashchange', () => { scrollTo(0, 0); $('#toast').hidden = true; armed = null; render(); });
+// Revisa el cambio de día al volver a la app y cada minuto mientras está abierta.
+const tick = () => { if (!document.hidden && roll()) render(); };
+setInterval(tick, 60000);
+document.addEventListener('visibilitychange', tick);
+addEventListener('pageshow', tick);
+
+/* =====================================================================
+   7. Inicio
+   ===================================================================== */
+S = load();
+roll(); save(); render();
+const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+$('#foot').textContent = standalone ? 'Bytebox · tus datos se guardan en este iPhone.' : 'Para instalarla: Compartir → Agregar a pantalla de inicio.';
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body></html>
