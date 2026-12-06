@@ -56,10 +56,9 @@ button{cursor:pointer;touch-action:manipulation}
 .list li{transition:opacity .2s,transform .2s}
 .list li.out{opacity:0;transform:translateX(28px)}
 .it{display:flex;align-items:center;gap:14px;width:100%;min-height:50px;padding:8px 16px;background:none;border:0;text-align:left;font-size:17px}
-.box{width:24px;height:24px;border-radius:7px;border:2.5px solid var(--c);flex:none;display:grid;place-items:center}
-.it .n{margin-left:auto;color:var(--mut);font-size:13px;white-space:nowrap}
+.box{width:24px;height:24px;border-radius:7px;border:2.5px solid #111;flex:none;display:grid;place-items:center}
 .done .it{color:var(--mut);text-decoration:line-through}
-.done .box{background:var(--c)}
+.done .box{background:#111;border-color:#111}
 .done .box::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:translate(0,-1px) rotate(45deg)}
 details summary{list-style:none;cursor:pointer;display:flex;gap:8px;align-items:center;min-height:44px}
 details summary::-webkit-details-marker{display:none}
@@ -315,8 +314,8 @@ function renderHead() {
 const openDone = new Set(); // comidas con la sección "marcadas" abierta
 function itemHTML(m, r, i, on) {
   const k = m.id+'|'+r.id+'|'+i, name = r.g.trim() ? r.g.trim().toLowerCase() : 'algo';
-  return '<li><button class="it" type="button" data-k="'+esc(k)+'" aria-pressed="'+(on ? 'true' : 'false')+'" style="--c:'+colorOf(r.g)+'">'+
-    '<span class="box" aria-hidden="true"></span><span class="nm">1 porción de '+esc(name)+'</span><span class="n">'+(i+1)+' de '+r.n+'</span></button></li>';
+  return '<li><button class="it" type="button" data-k="'+esc(k)+'" aria-pressed="'+(on ? 'true' : 'false')+'">'+
+    '<span class="box" aria-hidden="true"></span><span class="nm">1 porción de '+esc(name)+'</span></button></li>';
 }
 function renderHoy() {
   const v = $('#v-hoy');
