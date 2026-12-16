@@ -63,7 +63,7 @@ button{cursor:pointer;touch-action:manipulation}
 details summary{list-style:none;cursor:pointer;display:flex;gap:8px;align-items:center;min-height:44px}
 details summary::-webkit-details-marker{display:none}
 details summary::before{content:"›";font-size:18px;transition:transform .2s}
-details[open] summary::before{transform:rotate(90deg)}
+details[open]>summary::before{transform:rotate(90deg)}
 .done summary{padding:8px 16px;color:var(--mut);font-size:14px;border-top:1px solid var(--line);margin-top:4px}
 .allok{padding:4px 16px 10px;color:var(--mut);font-size:15px}
 .empty{text-align:center;color:var(--mut);padding:40px 16px}
@@ -106,8 +106,18 @@ select{height:44px;border:1px solid var(--line);background:var(--bg);color:var(-
 .stats b{display:block;font-size:clamp(24px,7vw,32px);font-weight:800;line-height:1.1}
 .stats span{font-size:13px;color:var(--mut)}
 .hist{list-style:none;margin:0 0 16px;padding:4px 0;background:var(--card);border:1px solid var(--line);border-radius:16px}
-.hist li{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.2em;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid var(--line)}
+.hist li{border-top:1px solid var(--line)}
 .hist li:first-child{border-top:0}
+.hr{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.2em 12px;align-items:center;gap:12px;min-height:52px;padding:8px 12px 8px 16px;color:inherit;text-decoration:none}
+.hr::after{content:"›";color:var(--mut);font-size:20px;line-height:1;text-align:right}
+.hist.in{margin:0;border:0;border-radius:0;background:none;padding:0}
+.hg{background:var(--card);border:1px solid var(--line);border-radius:16px;margin:0 0 16px;overflow:hidden}
+.hg summary{font-weight:700;font-size:15px;padding:0 16px}
+.hg summary .sm{margin-left:auto;color:var(--mut);font-weight:600;font-variant-numeric:tabular-nums}
+.hg details{border-top:1px solid var(--line)}
+.hg details.l2>summary{padding-left:32px}
+.back{display:inline-flex;align-items:center;min-height:44px;margin:8px 0 0;color:var(--hd);font-weight:700;text-decoration:none}
+.note{background:#fff7e0;border:1px solid #f0dca0;border-radius:12px;padding:10px 14px;font-size:14px;color:#5a4a10;margin:8px 0}
 .hist .d{font-size:15px;white-space:nowrap}
 .hist .d small{display:block;font-size:12px;color:var(--mut)}
 .hb{height:10px;border-radius:6px;background:var(--line);overflow:hidden}
@@ -157,6 +167,7 @@ select{height:44px;border:1px solid var(--line);background:var(--bg);color:var(-
   <section id="v-hoy" class="view" aria-label="Hoy"></section>
   <section id="v-plan" class="view" aria-label="Plan" hidden></section>
   <section id="v-historial" class="view" aria-label="Historial" hidden></section>
+  <section id="v-dia" class="view" aria-label="Editar día" hidden></section>
   <p class="foot" id="foot"></p>
 </main>
 
@@ -240,7 +251,9 @@ const icon = (g, cls) => '<svg viewBox="0 0 24 24"'+(cls ? ' class="'+cls+'"' : 
 /* =====================================================================
    3. Estado y guardado (localStorage del iPhone)
    ===================================================================== */
-let S; // estado: {plan, day:{key,checked}, hist, med, medSeeded, reset, t}
+let S; // estado: {plan, day:{key,checked}, hist, snaps, med, medSeeded, reset, t}
+// hist: un registro por día cerrado {d, done, total, none?, c:[porciones marcadas], s:id del plan de ese día}.
+// snaps: los planes guardados, sin repetir, para poder abrir y corregir un día cerrado.
 const resetHour = () => (S && S.reset != null) ? S.reset : DEFAULT_RESET_HOUR;
 // El "día" de la app empieza a la hora de reinicio: a las 2:30 AM todavía cuenta como ayer.
 const dayKey = () => ymd(new Date(Date.now() - resetHour()*3600e3));
@@ -254,6 +267,10 @@ function load() {
   s.day.checked = s.day.checked || {};
   s.med = Array.isArray(s.med) ? s.med : [];
   s.medSeeded = Array.isArray(s.medSeeded) ? s.medSeeded : [];
+  s.snaps = s.snaps && typeof s.snaps === 'object' && !Array.isArray(s.snaps) ? s.snaps : {};
+  for (const id of Object.keys(s.snaps)) if (!Array.isArray(s.snaps[id])) delete s.snaps[id];
+  s.hist = s.hist.filter(h => h && /^\d{4}-\d\d-\d\d$/.test(h.d) && isFinite(h.done) && isFinite(h.total));
+  for (const h of s.hist) if (h.c && !Array.isArray(h.c)) delete h.c;
   for (const m of s.plan) { m.rows = Array.isArray(m.rows) ? m.rows : [];
     for (const r of m.rows) { r.g = String(r.g ?? ''); r.n = Math.max(0, Math.min(20, Math.round(+r.n || 0))); } }
   // Suma las mediciones de los informes que aún no se hayan cargado (una sola vez cada una).
@@ -271,35 +288,68 @@ function save() {
   catch (e) { if (!warnedSave) { warnedSave = true; toast('No se pudo guardar en este teléfono'); } }
 }
 
-function stats() {
+function stats(plan = S.plan, checked = S.day.checked) {
   let done = 0, total = 0; const groups = {};
-  for (const m of S.plan) for (const r of m.rows) {
+  for (const m of plan) for (const r of m.rows) {
     const name = r.g.trim() || 'Sin nombre', g = groups[name] = groups[name] || {d:0, t:0};
-    for (let i = 0; i < r.n; i++) { total++; g.t++; if (S.day.checked[m.id+'|'+r.id+'|'+i]) { done++; g.d++; } }
+    for (let i = 0; i < r.n; i++) { total++; g.t++; if (checked[m.id+'|'+r.id+'|'+i]) { done++; g.d++; } }
   }
   return {done, total, groups};
 }
 
-// Cierra el día si pasó la hora de reinicio: guarda su % y cuenta como 0% los días sin abrir la app.
+// Porciones marcadas que todavía existen en ese plan.
+function validKeys(plan, checked) {
+  const out = [];
+  for (const m of plan) for (const r of m.rows) for (let i = 0; i < r.n; i++) { const k = m.id+'|'+r.id+'|'+i; if (checked[k]) out.push(k); }
+  return out;
+}
+
+// Guarda una copia del plan (una sola vez si es igual a otra) y devuelve su id.
+function snapOf(plan) {
+  const j = JSON.stringify(plan.map(m => ({id:m.id, name:m.name, rows:m.rows.map(r => ({id:r.id, g:r.g, n:r.n}))})));
+  let h = 5381; for (let i = 0; i < j.length; i++) h = ((h * 33) ^ j.charCodeAt(i)) >>> 0;
+  const id = h.toString(36) + j.length.toString(36);
+  if (!S.snaps[id]) S.snaps[id] = JSON.parse(j);
+  return id;
+}
+
+// Cierra el día si pasó la hora de reinicio: guarda su detalle y su %, y cuenta como 0% los días sin abrir la app.
 function roll() {
   const now = dayKey();
   if (S.day.key === now) return false;
   if (!S.day.key || S.day.key > now) { S.day.key = now; save(); return true; } // estado nuevo o cambio de hora
-  const st = stats(), add = [{d:S.day.key, done:st.done, total:st.total}];
-  for (let k = nextKey(S.day.key), n = 0; k < now && n < 60; k = nextKey(k), n++) add.push({d:k, done:0, total:st.total, none:1});
+  const st = stats(), sid = snapOf(S.plan);
+  const add = [{d:S.day.key, done:st.done, total:st.total, c:validKeys(S.plan, S.day.checked), s:sid}];
+  for (let k = nextKey(S.day.key), n = 0; k < now && n < 60; k = nextKey(k), n++) add.push({d:k, done:0, total:st.total, none:1, c:[], s:sid});
   const ds = new Set(add.map(a => a.d));
   S.hist = S.hist.filter(h => !ds.has(h.d)).concat(add).sort(byDate).slice(-400);
+  const used = new Set(S.hist.map(h => h.s));
+  for (const id of Object.keys(S.snaps)) if (!used.has(id)) delete S.snaps[id];
   S.day = {key:now, checked:{}};
   save(); return true;
+}
+
+const dayEntry = k => S.hist.find(h => h.d === k);
+// Plan y porciones marcadas de un día cerrado. Los días guardados antes de esta función no tienen detalle (legacy).
+function dayModel(e) {
+  const snap = e.s && S.snaps[e.s];
+  if (!snap) return {legacy:true, plan:S.plan, checked:{}};
+  return {legacy:false, plan:snap, checked:Object.fromEntries((e.c || []).map(k => [k, 1]))};
 }
 
 /* =====================================================================
    4. Pantallas
    ===================================================================== */
 function renderHead() {
-  const st = stats(), p = pct(st.done, st.total), full = st.total && st.done === st.total;
-  $('#dlabel').textContent = dateLabel(S.day.key);
-  $('#rst').textContent = 'Reinicio ' + hfmt(resetHour());
+  let key = S.day.key, st = stats(), sub = 'Reinicio ' + hfmt(resetHour());
+  const e = curRoute === 'dia' && dayEntry(editKey);
+  if (e) { // editando un día cerrado: la cabecera muestra ese día
+    const m = dayModel(e); key = e.d; sub = 'Editando día cerrado';
+    st = m.legacy ? {done:e.done, total:e.total, groups:{}} : stats(m.plan, m.checked);
+  }
+  const p = pct(st.done, st.total), full = st.total && st.done === st.total;
+  $('#dlabel').textContent = dateLabel(key);
+  $('#rst').textContent = sub;
   $('#pct').textContent = full ? '100% ✓' : p + '%';
   $('#pct').className = full ? 'ok' : '';
   const gs = Object.entries(st.groups).filter(([, v]) => v.t);
@@ -387,33 +437,84 @@ function medHTML() {
     '<button class="btn full" type="button" data-act="medsave">Guardar medición</button></div></details></section>';
 }
 
+const openHist = new Set(); // grupos abiertos del historial
+const weekStart = k => { const d = toDate(k); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return ymd(d); }; // lunes
+const shortDate = d => d.toLocaleDateString('es-CL', {day:'numeric', month:'short'}).replace(/\./g, '');
+const avgPct = xs => xs.length ? Math.round(xs.reduce((a, h) => a + h.done/h.total, 0) / xs.length * 100) : 0;
+
 function renderHist() {
-  const st = stats(), today = dayKey(), rows = S.hist.filter(h => h.total).slice().reverse();
+  const st = stats(), today = dayKey();
+  const rows = S.hist.filter(h => h.total).slice().sort(byDate).reverse(); // del más nuevo al más antiguo
   const avg = days => { const lim = toDate(today); lim.setDate(lim.getDate() - days); const L = ymd(lim);
-    const xs = rows.filter(h => h.d >= L); return xs.length ? Math.round(xs.reduce((a, h) => a + h.done/h.total, 0) / xs.length * 100) + '%' : '—'; };
-  const li = (d, sub, p) => '<li><span class="d">'+esc(dateLabel(d, {weekday:'short', day:'numeric', month:'short'}))+(sub ? '<small>'+sub+'</small>' : '')+'</span>'+
-    '<span class="hb" aria-hidden="true"><i class="'+(p >= 80 ? 'hi' : p < 50 ? 'lo' : '')+'" style="width:'+p+'%"></i></span><b>'+p+'%</b></li>';
+    const xs = rows.filter(h => h.d >= L); return xs.length ? avgPct(xs) + '%' : '—'; };
+  const row = (href, d, sub, p) => '<li><a class="hr" href="'+href+'"><span class="d">'+esc(dateLabel(d, {weekday:'short', day:'numeric', month:'short'}))+(sub ? '<small>'+esc(sub)+'</small>' : '')+'</span>'+
+    '<span class="hb" aria-hidden="true"><i class="'+(p >= 80 ? 'hi' : p < 50 ? 'lo' : '')+'" style="width:'+p+'%"></i></span><b>'+p+'%</b></a></li>';
+  const dayRow = h => row('#dia/'+h.d, h.d, h.none ? 'sin marcar' : h.done+' de '+h.total, pct(h.done, h.total));
+  const group = (key, cls, title, days, inner) => '<details class="'+cls+'" data-h="'+key+'"'+(openHist.has(key) ? ' open' : '')+'><summary><span>'+esc(title)+'</span><span class="sm">'+avgPct(days)+'%</span></summary>'+inner+'</details>';
+
+  // Hoy y los 3 días anteriores se ven siempre; el resto se pliega por semanas (y por meses si hay varios).
+  const recent = rows.slice(0, 3), older = rows.slice(3);
+  let olderHTML = '';
+  if (older.length) {
+    const weeks = new Map();
+    for (const h of older) { const w = weekStart(h.d); if (!weeks.has(w)) weeks.set(w, []); weeks.get(w).push(h); }
+    const week = ([w, days], cls) => { const a = toDate(w), b = new Date(a); b.setDate(a.getDate() + 6);
+      return group('w:'+w, cls, 'Semana del '+shortDate(a)+' al '+shortDate(b), days, '<ul class="hist in">'+days.map(dayRow).join('')+'</ul>'); };
+    const months = new Map();
+    for (const e of weeks) { const m = e[0].slice(0, 7); if (!months.has(m)) months.set(m, []); months.get(m).push(e); }
+    const body = months.size > 1
+      ? [...months].map(([m, ws]) => group('m:'+m, 'l1', cap(toDate(m+'-01').toLocaleDateString('es-CL', {month:'long', year:'numeric'})),
+          ws.flatMap(e => e[1]), ws.map(e => week(e, 'l2')).join(''))).join('')
+      : [...weeks].map(e => week(e, 'l1')).join('');
+    olderHTML = '<details class="hg" data-h="all"'+(openHist.has('all') ? ' open' : '')+'><summary><span>Resto de los días</span><span class="sm">'+older.length+' días</span></summary>'+body+'</details>';
+  }
+
   $('#v-historial').innerHTML =
     '<div class="stats"><div><b>'+avg(7)+'</b><span>Promedio 7 días</span></div><div><b>'+avg(30)+'</b><span>Promedio 30 días</span></div><div><b>'+rows.length+'</b><span>Días cerrados</span></div></div>'+
-    '<ul class="hist" aria-label="Cumplimiento por día">'+li(S.day.key, 'hoy, en curso', pct(st.done, st.total))+
-    rows.map(h => li(h.d, h.none ? 'sin marcar' : h.done+' de '+h.total, pct(h.done, h.total))).join('')+'</ul>'+
+    '<p class="hint2" style="margin:0 2px 8px">Toca un día para ver o corregir lo que marcaste.</p>'+
+    '<ul class="hist" aria-label="Cumplimiento por día">'+row('#hoy', S.day.key, 'hoy, en curso', pct(st.done, st.total))+recent.map(dayRow).join('')+'</ul>'+
+    olderHTML+
     (rows.length ? '' : '<p class="hint">Cada día se cierra a la hora de reinicio y su porcentaje queda guardado aquí. Los días en que no abras la app cuentan como 0%.</p>')+
     medHTML()+
     '<div class="med"><h2>Exportar</h2><p class="hint2" style="margin:0 0 8px">Un archivo de Excel con dos hojas: los días cerrados y las mediciones.</p>'+
     '<button class="btn" type="button" data-act="export">Exportar a Excel</button></div>';
 }
 
+// Día cerrado: ver y corregir lo que se marcó (por ejemplo, algo que se olvidó marcar ese día).
+function dayItemHTML(m, r, i, on) {
+  const k = m.id+'|'+r.id+'|'+i, name = r.g.trim() ? r.g.trim().toLowerCase() : 'algo';
+  return '<li'+(on ? ' class="done"' : '')+'><button class="it" type="button" data-dk="'+esc(k)+'" aria-pressed="'+(on ? 'true' : 'false')+'">'+
+    '<span class="box" aria-hidden="true"></span><span class="nm">1 porción de '+esc(name)+'</span></button></li>';
+}
+function renderDia() {
+  const e = dayEntry(editKey), back = '<a class="back" href="#historial">‹ Historial</a>';
+  if (!e) { $('#v-dia').innerHTML = back+'<p class="empty">No encontré ese día en el historial.</p>'; return; }
+  const m = dayModel(e);
+  $('#v-dia').innerHTML = back+
+    (m.legacy ? '<p class="note">Este día se guardó antes de que Bytebox registrara cada porción. Marca de nuevo lo que comiste y se reemplaza su resultado.</p>'
+              : '<p class="hint2" style="margin:0 2px 4px">Toca una porción para marcarla o desmarcarla. Se guarda sola.</p>')+
+    m.plan.map(ml => { let items = '', nd = 0, nt = 0;
+      for (const r of ml.rows) for (let i = 0; i < r.n; i++) { const on = !!m.checked[ml.id+'|'+r.id+'|'+i]; nt++; if (on) nd++; items += dayItemHTML(ml, r, i, on); }
+      return '<div class="meal"><div class="mh"><h2>'+esc(ml.name || 'Sin nombre')+'</h2><span class="cnt">'+nd+'/'+nt+'</span></div>'+
+        (nt ? '<ul class="list">'+items+'</ul>' : '<p class="allok">Sin porciones.</p>')+'</div>'; }).join('')+back;
+}
+
+let curRoute = 'hoy', editKey = '', histScroll = 0;
 function route() {
-  const h = location.hash.slice(1), r = ['hoy', 'plan', 'historial'].includes(h) ? h : 'hoy';
+  const h = location.hash.slice(1), m = /^dia\/(\d{4}-\d\d-\d\d)$/.exec(h);
+  const r = m ? 'dia' : ['hoy', 'plan', 'historial'].includes(h) ? h : 'hoy';
+  if (m) editKey = m[1];
+  curRoute = r;
   for (const s of document.querySelectorAll('.view')) s.hidden = s.id !== 'v-'+r;
-  for (const a of document.querySelectorAll('.tabs a')) { if (a.dataset.t === r) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
+  const tab = r === 'dia' ? 'historial' : r; // editar un día cuenta como estar en Historial
+  for (const a of document.querySelectorAll('.tabs a')) { if (a.dataset.t === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
   $('#fab').hidden = r !== 'plan';
   return r;
 }
 function render() {
-  renderHead();
   const r = route();
-  if (r === 'hoy') renderHoy(); else if (r === 'plan') renderPlan(); else renderHist();
+  renderHead();
+  ({hoy:renderHoy, plan:renderPlan, historial:renderHist, dia:renderDia})[r]();
 }
 
 /* =====================================================================
@@ -517,6 +618,23 @@ function toast(msg, undoKey) {
 const findMeal = id => S.plan.find(m => m.id === id);
 const findRow = (mid, rid) => { const m = findMeal(mid); return m ? m.rows.find(r => r.id === rid) : null; };
 
+// Marca o desmarca una porción de un día cerrado y actualiza su resultado.
+function editDayItem(t, k) {
+  const e = dayEntry(editKey); if (!e) return;
+  let m = dayModel(e);
+  if (m.legacy) { e.s = snapOf(S.plan); e.c = []; m = dayModel(e); } // desde ahora ese día guarda su detalle
+  const on = !m.checked[k], set = new Set(e.c);
+  if (on) set.add(k); else set.delete(k);
+  const checked = Object.fromEntries([...set].map(x => [x, 1])), st = stats(m.plan, checked);
+  e.c = validKeys(m.plan, checked); e.done = st.done; e.total = st.total; delete e.none;
+  save();
+  t.setAttribute('aria-pressed', on ? 'true' : 'false'); t.closest('li').classList.toggle('done', on);
+  const meal = t.closest('.meal');
+  meal.querySelector('.cnt').textContent = meal.querySelectorAll('li.done').length + '/' + meal.querySelectorAll('li').length;
+  const note = $('#v-dia .note'); if (note) note.remove();
+  renderHead();
+}
+
 // Acciones que borran algo piden un segundo toque dentro de 3 segundos.
 let armed = null;
 function confirmTap(el, key, text) {
@@ -558,13 +676,14 @@ const ACTIONS = {
     if (MED_FIELDS.every(([k]) => x[k] == null)) { toast('Escribe al menos un valor'); return; }
     S.med = S.med.filter(y => y.d !== x.d).concat([x]); commit(); toast('Medición guardada');
   },
-  wipe(t) { if (confirmTap(t, 'wipe', 'Toca otra vez para borrar todo')) { S.hist = []; S.med = []; S.day = {key:dayKey(), checked:{}}; commit(); toast('Datos borrados'); } },
+  wipe(t) { if (confirmTap(t, 'wipe', 'Toca otra vez para borrar todo')) { S.hist = []; S.snaps = {}; S.med = []; S.day = {key:dayKey(), checked:{}}; commit(); toast('Datos borrados'); } },
   export() { exportExcel(); },
 };
 
 document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
   const d = t.dataset;
+  if (d.dk !== undefined) { editDayItem(t, d.dk); return; }
   if (d.k !== undefined) { // marcar o desmarcar una porción
     // Si el día cambió con la app abierta, se cierra el día anterior y el toque cuenta para hoy.
     const rolled = roll();
@@ -588,9 +707,14 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => { if (e.target.id === 'reset') { S.reset = +e.target.value; save(); roll(); render(); } });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.mname,.gname')) e.target.blur(); });
-document.addEventListener('toggle', e => { const m = e.target.dataset && e.target.dataset.m;
-  if (e.target.tagName === 'DETAILS' && m) e.target.open ? openDone.add(m) : openDone.delete(m); }, true);
-addEventListener('hashchange', () => { scrollTo(0, 0); $('#toast').hidden = true; armed = null; render(); });
+document.addEventListener('toggle', e => { const t = e.target; if (t.tagName !== 'DETAILS') return; // recuerda qué secciones están abiertas
+  const set = t.dataset.h ? openHist : t.dataset.m ? openDone : null, key = t.dataset.h || t.dataset.m;
+  if (set) { if (t.open) set.add(key); else set.delete(key); } }, true);
+addEventListener('hashchange', () => {
+  const from = curRoute; if (from === 'historial') histScroll = scrollY;
+  $('#toast').hidden = true; armed = null; render();
+  scrollTo(0, curRoute === 'historial' && from === 'dia' ? histScroll : 0); // al volver de un día, se queda donde estabas
+});
 // Revisa el cambio de día al volver a la app y cada minuto mientras está abierta.
 const tick = () => { if (!document.hidden && roll()) render(); };
 setInterval(tick, 60000);
