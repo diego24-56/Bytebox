@@ -43,6 +43,10 @@ button{cursor:pointer;touch-action:manipulation}
 /* Formas orgánicas de fondo (arco, círculo y punto), detrás de todo */
 .deco{position:fixed;right:-100px;bottom:-70px;width:320px;height:320px;z-index:-1;pointer-events:none}
 main{position:relative;z-index:0}
+/* Franja fija de Azul Ink bajo la barra de estado del iPhone: el contenido pasa por debajo sin difuminado */
+.sbar{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--inkc);z-index:20;pointer-events:none}
+html{background:var(--inkc)}
+body{min-height:100vh;position:relative;z-index:0}
 
 /* ============ Cabecera ============ */
 .hd{position:relative;overflow:hidden;background:var(--hd);color:var(--bg);padding:calc(12px + env(safe-area-inset-top)) 0 18px;border-radius:0 0 28px 28px}
@@ -178,6 +182,7 @@ select{height:44px;border:1px solid var(--line);background:var(--bg);color:var(-
 }
 </style></head><body>
 
+<div class="sbar" aria-hidden="true"></div>
 <header class="hd"><svg class="hdeco" viewBox="0 0 190 150" aria-hidden="true"><circle cx="172" cy="-14" r="60" fill="#A72608"/></svg><svg class="hdots" viewBox="0 0 40 12" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="#F0F600"/><circle cx="30" cy="6" r="6" fill="#4D8B31"/></svg><div class="wrap">
   <div class="top"><h1 id="dlabel">Hoy</h1><div class="meta"><span id="rst">Reinicio 3 AM</span><b id="pct">0%</b></div></div>
   <div class="blocks" id="chips" aria-label="Porciones que te quedan hoy"></div>
