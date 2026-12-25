@@ -90,6 +90,22 @@ details[open]>summary::before{transform:rotate(90deg)}
 .lnk.arm{color:var(--danger);font-weight:600}
 .foot{color:var(--mut);font-size:12px;text-align:center;margin:8px 0 20px}
 
+/* Cheat meal y alcohol: dos botoncitos en la esquina de cada comida (44 px para el dedo, 38 px a la vista) */
+.mh.x2{padding:6px 10px 2px 16px;gap:4px}
+.mh.x2 h2{flex:1;line-height:1.1}
+.mh.x2 span{padding:0 6px}
+.ib{position:relative;width:44px;height:44px;flex:none;display:grid;place-items:center;padding:0;border:0;background:none}
+.ib i{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;transition:background .15s}
+.ib svg,.ar svg{width:23px;height:23px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ib.on i{background:var(--inkc);border-color:var(--inkc);color:var(--bg)}
+.ib.ch.on i{background:var(--terra);border-color:var(--terra)}
+.ib em{position:absolute;bottom:-3px;right:-2px;min-width:19px;height:19px;border-radius:10px;padding:0 5px;background:var(--amar);color:var(--inkc);font-size:12px;font-style:normal;font-weight:700;line-height:19px;text-align:center}
+.alc{padding:4px 16px 6px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.ar{display:flex;align-items:center;gap:12px;padding:4px 0}
+.ar .nm{flex:1}
+.ar .step button{width:44px}
+.hist .d small.ex{color:var(--terra);font-weight:600}
+
 /* ============ Plan ============ */
 .ed .mh{padding:10px 12px 6px 16px}
 .ed input{border:1px solid var(--line);background:var(--bg);border-radius:12px;height:44px;padding:0 12px;font-size:16px;width:100%}
@@ -235,6 +251,9 @@ const MED_FIELDS = [ // [clave, nombre, en gráfico]
   ['imc','IMC (kg/m²)',0], ['p6','Suma 6 pliegues (mm)',0], ['p8','Suma 8 pliegues (mm)',1],
 ];
 
+// Alcohol que se puede anotar en una comida: [clave, nombre].
+const ALCOHOL = [['d','Destilado'], ['v','Vino'], ['c','Cerveza']];
+
 // Reparto sugerido de los totales diarios entre las comidas de la pauta.
 const SPLIT = {names:PAUTA.map(m=>m.name), weights:[.25,.35,.15,.25]};
 
@@ -275,13 +294,23 @@ const ICONS = {
   b:'<path d="M9 4.5c3.5-2 7.5.2 7.5 3.8 0 2.4-2 3.2-1.4 5.2.8 2.6-.5 5.5-4.3 6-4 .5-6.8-2.6-6.3-6.6.3-3.4 1.7-6.6 4.5-8.4z"/><path d="M10.5 9.5c-1 1.3-1.4 3-1 4.6"/>',
   x:'<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.2"/>',
 };
+// Íconos de cheat meal (hamburguesa), alcohol (vaso con limón) y cada tipo de alcohol.
+const EXTRA_ICONS = {
+  copete:'<path d="M4 9h13l-1.5 12h-10z"/><path d="M4.6 13.5h11.8"/><path d="M9.5 9 7.5 2.5H5"/><circle cx="17.3" cy="7" r="4.4" fill="#F0F600" stroke="#031926" stroke-width="1.3"/><path d="M17.3 2.8v8.4M13.7 4.9l7.2 4.2M20.9 4.9l-7.2 4.2" stroke="#031926" stroke-width=".9"/><path d="m8 16.2 2.6-.6.6 2.6-2.6.6z" stroke-width="1.3"/>',
+  burger:'<path d="M4 10.5C4 6.8 7.4 4.5 12 4.5s8 2.3 8 6z"/><path d="M3.5 14c1.4 0 1.4 1.2 2.8 1.2S7.7 14 9.1 14s1.5 1.2 2.9 1.2S13.5 14 14.9 14s1.4 1.2 2.8 1.2S19.1 14 20.5 14"/><path d="M4.5 18h15c0 1.5-1 2.5-2.5 2.5H7c-1.5 0-2.5-1-2.5-2.5z"/><path d="M9 7.6h.01M12.5 7h.01M15.5 8.2h.01"/>',
+  d:'<path d="M5 6h14l-1.6 14H6.6z"/><path d="M5.7 12h12.6"/><path d="m9 14.5 3-.6.6 3-3 .6z"/>',
+  v:'<path d="M7.5 3h9c.8 5.5-.8 10-4.5 10S6.7 8.5 7.5 3zM12 13v8M8.5 21h7M7.3 7.5h9.4"/>',
+  c:'<path d="M5 8.5h11V21H5zM16 11h2.5a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 1-1.5 1.5H16M8.7 12.5v5M12.3 12.5v5"/><path d="M5 8.5C3 7 4.5 4.3 6.8 5c.8-2.5 4.4-2.5 5.2-.5C14.5 3.3 17.5 5.5 16 8.5"/>',
+};
+const extraIcon = k => '<svg viewBox="0 0 24 24" aria-hidden="true">'+EXTRA_ICONS[k]+'</svg>';
 const icon = (g, cls) => '<svg viewBox="0 0 24 24"'+(cls ? ' class="'+cls+'"' : '')+' aria-hidden="true">'+ICONS[kindOf(g) || 'x']+'</svg>';
 
 /* =====================================================================
    3. Estado y guardado (localStorage del iPhone)
    ===================================================================== */
-let S; // estado: {plan, day:{key,checked}, hist, snaps, med, medSeeded, reset, t}
+let S; // estado: {plan, day:{key,checked,x}, hist, snaps, med, medSeeded, reset, t}
 // hist: un registro por día cerrado {d, done, total, none?, c:[porciones marcadas], s:id del plan de ese día}.
+// x (en day y en cada día de hist, opcional): lo que se salió del plan, por comida: {idComida:{cheat:1, d, v, c}}. No cambia el %.
 // snaps: los planes guardados, sin repetir, para poder abrir y corregir un día cerrado.
 const resetHour = () => (S && S.reset != null) ? S.reset : DEFAULT_RESET_HOUR;
 // El "día" de la app empieza a la hora de reinicio: a las 2:30 AM todavía cuenta como ayer.
@@ -300,6 +329,7 @@ function load() {
   for (const id of Object.keys(s.snaps)) if (!Array.isArray(s.snaps[id])) delete s.snaps[id];
   s.hist = s.hist.filter(h => h && /^\d{4}-\d\d-\d\d$/.test(h.d) && isFinite(h.done) && isFinite(h.total));
   for (const h of s.hist) if (h.c && !Array.isArray(h.c)) delete h.c;
+  for (const o of [s.day, ...s.hist]) if (o.x && (typeof o.x !== 'object' || Array.isArray(o.x))) delete o.x;
   for (const m of s.plan) { m.rows = Array.isArray(m.rows) ? m.rows : [];
     for (const r of m.rows) { r.g = String(r.g ?? ''); r.n = Math.max(0, Math.min(20, Math.round(+r.n || 0))); } }
   // Suma las mediciones de los informes que aún no se hayan cargado (una sola vez cada una).
@@ -333,6 +363,25 @@ function validKeys(plan, checked) {
   return out;
 }
 
+// Cheat meals y alcohol: solo de las comidas que existen en ese plan y que tienen algo anotado.
+function validExtras(plan, x) {
+  const out = {};
+  for (const m of plan) { const v = x && x[m.id]; if (v && (v.cheat || drinksOf(v))) out[m.id] = v; }
+  return Object.keys(out).length ? out : undefined;
+}
+const drinksOf = v => ALCOHOL.reduce((a, [k]) => a + (v && v[k] || 0), 0);
+// Resumen de un día: nombres de las comidas marcadas como cheat meal y total de cada tipo de alcohol.
+function extrasOf(plan, x) {
+  const sum = {cheats:[], drinks:0}; for (const [k] of ALCOHOL) sum[k] = 0;
+  for (const m of plan) { const v = x && x[m.id]; if (!v) continue;
+    if (v.cheat) sum.cheats.push(m.name.trim() || 'Sin nombre');
+    for (const [k] of ALCOHOL) sum[k] += v[k] || 0;
+    sum.drinks += drinksOf(v); }
+  return sum;
+}
+const extrasText = s => [s.cheats.length ? (s.cheats.length > 1 ? s.cheats.length+' cheats' : 'Cheat') : '',
+  s.drinks ? s.drinks+(s.drinks === 1 ? ' trago' : ' tragos') : ''].filter(Boolean).join(' · ');
+
 // Guarda una copia del plan (una sola vez si es igual a otra) y devuelve su id.
 function snapOf(plan) {
   const j = JSON.stringify(plan.map(m => ({id:m.id, name:m.name, rows:m.rows.map(r => ({id:r.id, g:r.g, n:r.n}))})));
@@ -348,7 +397,7 @@ function roll() {
   if (S.day.key === now) return false;
   if (!S.day.key || S.day.key > now) { S.day.key = now; save(); return true; } // estado nuevo o cambio de hora
   const st = stats(), sid = snapOf(S.plan);
-  const add = [{d:S.day.key, done:st.done, total:st.total, c:validKeys(S.plan, S.day.checked), s:sid}];
+  const add = [{d:S.day.key, done:st.done, total:st.total, c:validKeys(S.plan, S.day.checked), s:sid, x:validExtras(S.plan, S.day.x)}];
   for (let k = nextKey(S.day.key), n = 0; k < now && n < 60; k = nextKey(k), n++) add.push({d:k, done:0, total:st.total, none:1, c:[], s:sid});
   const ds = new Set(add.map(a => a.d));
   S.hist = S.hist.filter(h => !ds.has(h.d)).concat(add).sort(byDate).slice(-400);
@@ -393,6 +442,19 @@ function itemHTML(m, r, i, on) {
   return '<li><button class="it" type="button" data-k="'+esc(k)+'" aria-pressed="'+(on ? 'true' : 'false')+'">'+
     '<span class="box" aria-hidden="true"></span><span class="nm">1 porción de '+esc(name)+'</span></button></li>';
 }
+const openAlc = new Set(); // comidas con el panel de alcohol abierto
+// Cabecera de una comida: nombre, porciones marcadas, los dos botones y, si está abierto, el panel de alcohol.
+function mealHead(m, x, nd, nt, buttons = true) {
+  const v = x && x[m.id] || {}, n = drinksOf(v), open = openAlc.has(m.id), nm = esc(m.name.trim() || 'comida');
+  const head = '<h2>'+esc(m.name || 'Sin nombre')+'</h2><span class="cnt">'+nd+'/'+nt+'</span>';
+  if (!buttons) return '<div class="mh">'+head+'</div>';
+  return '<div class="mh x2">'+head+
+    '<button class="ib ch'+(v.cheat ? ' on' : '')+'" type="button" data-act="cheat" data-m="'+m.id+'" aria-pressed="'+(v.cheat ? 'true' : 'false')+'" aria-label="Cheat meal en '+nm+'"><i>'+extraIcon('burger')+'</i></button>'+
+    '<button class="ib'+(n ? ' on' : '')+'" type="button" data-act="alcopen" data-m="'+m.id+'" aria-expanded="'+open+'" aria-label="Alcohol en '+nm+': '+n+'"><i>'+extraIcon('copete')+'</i>'+(n ? '<em>'+n+'</em>' : '')+'</button></div>'+
+    (open ? '<div class="alc">'+ALCOHOL.map(([k, l]) => '<div class="ar">'+extraIcon(k)+'<span class="nm">'+l+'</span><div class="step">'+
+      '<button type="button" data-act="alcdec" data-m="'+m.id+'" data-a="'+k+'" aria-label="Menos '+l.toLowerCase()+'">−</button><b>'+(v[k] || 0)+'</b>'+
+      '<button type="button" data-act="alcinc" data-m="'+m.id+'" data-a="'+k+'" aria-label="Más '+l.toLowerCase()+'">+</button></div></div>').join('')+'</div>' : '');
+}
 function renderHoy() {
   const v = $('#v-hoy');
   if (!S.plan.length) { v.innerHTML = '<p class="empty">Todavía no tienes comidas.<br>Ve a <a href="#plan">Plan</a> para armar tu dieta.</p>'; return; }
@@ -400,7 +462,7 @@ function renderHoy() {
     let todo = '', done = '', nd = 0, nt = 0;
     for (const r of m.rows) for (let i = 0; i < r.n; i++) { nt++;
       if (S.day.checked[m.id+'|'+r.id+'|'+i]) { nd++; done += itemHTML(m, r, i, true); } else todo += itemHTML(m, r, i, false); }
-    return '<div class="meal"><div class="mh"><h2>'+esc(m.name || 'Sin nombre')+'</h2><span>'+nd+'/'+nt+'</span></div>'+
+    return '<div class="meal">'+mealHead(m, S.day.x, nd, nt)+
       (todo ? '<ul class="list">'+todo+'</ul>' : '<p class="allok">'+(nt ? 'Listo ✓' : 'Sin porciones; agrégalas en Plan.')+'</p>')+
       (done ? '<details class="done" data-m="'+m.id+'"'+(openDone.has(m.id) ? ' open' : '')+'><summary>'+nd+(nd === 1 ? ' marcada' : ' marcadas')+'</summary><ul class="list">'+done+'</ul></details>' : '')+'</div>';
   }).join('') + '<p style="text-align:center"><button class="lnk" type="button" data-act="uncheck">Desmarcar todo de hoy</button></p>';
@@ -476,9 +538,9 @@ function renderHist() {
   const rows = S.hist.filter(h => h.total).slice().sort(byDate).reverse(); // del más nuevo al más antiguo
   const avg = days => { const lim = toDate(today); lim.setDate(lim.getDate() - days); const L = ymd(lim);
     const xs = rows.filter(h => h.d >= L); return xs.length ? avgPct(xs) + '%' : '—'; };
-  const row = (href, d, sub, p) => '<li><a class="hr" href="'+href+'"><span class="d">'+esc(dateLabel(d, {weekday:'short', day:'numeric', month:'short'}))+(sub ? '<small>'+esc(sub)+'</small>' : '')+'</span>'+
+  const row = (href, d, sub, p, ex) => '<li><a class="hr" href="'+href+'"><span class="d">'+esc(dateLabel(d, {weekday:'short', day:'numeric', month:'short'}))+(sub ? '<small>'+esc(sub)+'</small>' : '')+(ex ? '<small class="ex">'+esc(ex)+'</small>' : '')+'</span>'+
     '<span class="hb" aria-hidden="true"><i class="'+(p >= 80 ? 'hi' : p < 50 ? 'lo' : '')+'" style="width:'+p+'%"></i></span><b>'+p+'%</b></a></li>';
-  const dayRow = h => row('#dia/'+h.d, h.d, h.none ? 'sin marcar' : h.done+' de '+h.total, pct(h.done, h.total));
+  const dayRow = h => row('#dia/'+h.d, h.d, h.none ? 'sin marcar' : h.done+' de '+h.total, pct(h.done, h.total), extrasText(extrasOf(dayModel(h).plan, h.x)));
   const group = (key, cls, title, days, inner) => '<details class="'+cls+'" data-h="'+key+'"'+(openHist.has(key) ? ' open' : '')+'><summary><span>'+esc(title)+'</span><span class="sm">'+avgPct(days)+'%</span></summary>'+inner+'</details>';
 
   // Hoy y los 3 días anteriores se ven siempre; el resto se pliega por semanas (y por meses si hay varios).
@@ -501,7 +563,7 @@ function renderHist() {
   $('#v-historial').innerHTML =
     '<div class="stats"><div><b>'+avg(7)+'</b><span>Promedio 7 días</span></div><div><b>'+avg(30)+'</b><span>Promedio 30 días</span></div><div><b>'+rows.length+'</b><span>Días cerrados</span></div></div>'+
     '<p class="hint2" style="margin:0 2px 8px">Toca un día para ver o corregir lo que marcaste.</p>'+
-    '<ul class="hist" aria-label="Cumplimiento por día">'+row('#hoy', S.day.key, 'hoy, en curso', pct(st.done, st.total))+recent.map(dayRow).join('')+'</ul>'+
+    '<ul class="hist" aria-label="Cumplimiento por día">'+row('#hoy', S.day.key, 'hoy, en curso', pct(st.done, st.total), extrasText(extrasOf(S.plan, S.day.x)))+recent.map(dayRow).join('')+'</ul>'+
     olderHTML+
     (rows.length ? '' : '<p class="hint">Cada día se cierra a la hora de reinicio y su porcentaje queda guardado aquí. Los días en que no abras la app cuentan como 0%.</p>')+
     medHTML()+
@@ -524,7 +586,7 @@ function renderDia() {
               : '<p class="hint2" style="margin:0 2px 4px">Toca una porción para marcarla o desmarcarla. Se guarda sola.</p>')+
     m.plan.map(ml => { let items = '', nd = 0, nt = 0;
       for (const r of ml.rows) for (let i = 0; i < r.n; i++) { const on = !!m.checked[ml.id+'|'+r.id+'|'+i]; nt++; if (on) nd++; items += dayItemHTML(ml, r, i, on); }
-      return '<div class="meal"><div class="mh"><h2>'+esc(ml.name || 'Sin nombre')+'</h2><span class="cnt">'+nd+'/'+nt+'</span></div>'+
+      return '<div class="meal">'+mealHead(ml, e.x, nd, nt, !m.legacy)+
         (nt ? '<ul class="list">'+items+'</ul>' : '<p class="allok">Sin porciones.</p>')+'</div>'; }).join('')+back;
 }
 
@@ -586,9 +648,9 @@ function sheetXML(rows, widths) {
 }
 
 function buildXlsx() {
-  const days = [{cells:['Fecha', 'Día', 'Porciones marcadas', 'Porciones totales', 'Cumplimiento', 'Nota']}].concat(
-    S.hist.filter(h => h.total).slice().sort(byDate).map(h => ({pctCol:4,
-      cells:[h.d, dateLabel(h.d, {weekday:'long'}), h.done, h.total, Math.round(h.done/h.total*1000)/1000, h.none ? 'Sin abrir la app' : '']})));
+  const days = [{cells:['Fecha', 'Día', 'Porciones marcadas', 'Porciones totales', 'Cumplimiento', 'Nota', 'Cheat meals'].concat(ALCOHOL.map(a => a[1]))}].concat(
+    S.hist.filter(h => h.total).slice().sort(byDate).map(h => { const ex = extrasOf(dayModel(h).plan, h.x); return {pctCol:4,
+      cells:[h.d, dateLabel(h.d, {weekday:'long'}), h.done, h.total, Math.round(h.done/h.total*1000)/1000, h.none ? 'Sin abrir la app' : '', ex.cheats.join(', ')].concat(ALCOHOL.map(([k]) => ex[k] || ''))}; }));
   const med = [{cells:['Fecha'].concat(MED_FIELDS.map(f => f[1]))}].concat(
     S.med.slice().sort(byDate).map(x => ({cells:[x.d].concat(MED_FIELDS.map(([k]) => typeof x[k] === 'number' && isFinite(x[k]) ? x[k] : ''))})));
   const ct = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
@@ -613,7 +675,7 @@ function buildXlsx() {
       '<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'+
       '<xf numFmtId="9" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>'+
       '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
-    ['xl/worksheets/sheet1.xml', sheetXML(days, [12, 12, 19, 17, 14, 16])],
+    ['xl/worksheets/sheet1.xml', sheetXML(days, [12, 12, 19, 17, 14, 16, 24, 11, 11, 11])],
     ['xl/worksheets/sheet2.xml', sheetXML(med, [12].concat(MED_FIELDS.map(() => 20)))],
   ]);
 }
@@ -650,7 +712,7 @@ const findRow = (mid, rid) => { const m = findMeal(mid); return m ? m.rows.find(
 // Marca o desmarca una porción de un día cerrado y actualiza su resultado.
 function editDayItem(t, k) {
   const e = dayEntry(editKey); if (!e) return;
-  let m = dayModel(e);
+  let m = dayModel(e); const wasLegacy = m.legacy;
   if (m.legacy) { e.s = snapOf(S.plan); e.c = []; m = dayModel(e); } // desde ahora ese día guarda su detalle
   const on = !m.checked[k], set = new Set(e.c);
   if (on) set.add(k); else set.delete(k);
@@ -661,7 +723,20 @@ function editDayItem(t, k) {
   const meal = t.closest('.meal');
   meal.querySelector('.cnt').textContent = meal.querySelectorAll('li.done').length + '/' + meal.querySelectorAll('li').length;
   const note = $('#v-dia .note'); if (note) note.remove();
+  if (wasLegacy) renderDia(); // ahora también se puede anotar cheat meal y alcohol
   renderHead();
+}
+
+// Cambia lo anotado en una comida, de hoy o del día cerrado que se está editando.
+function editExtra(mid, fn) {
+  let o = curRoute === 'dia' ? dayEntry(editKey) : null;
+  if (curRoute !== 'dia') { roll(); o = S.day; } // si el día cambió con la app abierta, cuenta para hoy
+  if (!o) return;
+  const x = {...o.x}, v = {...x[mid]};
+  fn(v); x[mid] = v;
+  o.x = validExtras(curRoute === 'dia' ? dayModel(o).plan : S.plan, x);
+  if (o.none && o.x) delete o.none;
+  commit();
 }
 
 // Acciones que borran algo piden un segundo toque dentro de 3 segundos.
@@ -675,7 +750,11 @@ function confirmTap(el, key, text) {
 const commit = () => { save(); render(); };
 
 const ACTIONS = {
-  uncheck(t) { if (confirmTap(t, 'uncheck', 'Toca otra vez para desmarcar todo')) { S.day.checked = {}; commit(); } },
+  uncheck(t) { if (confirmTap(t, 'uncheck', 'Toca otra vez para desmarcar todo')) { S.day.checked = {}; delete S.day.x; commit(); } },
+  cheat(t, d) { editExtra(d.m, v => { v.cheat = v.cheat ? 0 : 1; }); },
+  alcopen(t, d) { if (!openAlc.delete(d.m)) openAlc.add(d.m); render(); },
+  alcinc(t, d) { editExtra(d.m, v => { v[d.a] = Math.min(30, (v[d.a] || 0) + 1); }); },
+  alcdec(t, d) { editExtra(d.m, v => { v[d.a] = Math.max(0, (v[d.a] || 0) - 1); }); },
   inc(t, d) { const r = findRow(d.m, d.r); if (r) { r.n = Math.min(20, r.n + 1); commit(); } },
   dec(t, d) { const r = findRow(d.m, d.r); if (r) { r.n = Math.max(0, r.n - 1); commit(); } },
   delrow(t, d) { const m = findMeal(d.m); if (m) { m.rows = m.rows.filter(r => r.id !== d.r); commit(); } },
