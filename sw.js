@@ -1,6 +1,6 @@
 // Service worker de Bytebox: guarda la app para usarla sin internet.
 // Cambiar VERSION en cada publicación hace que el iPhone descargue la versión nueva.
-const VERSION = 'bytebox-v20';
+const VERSION = 'bytebox-v21';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
