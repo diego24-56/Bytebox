@@ -90,15 +90,20 @@ details[open]>summary::before{transform:rotate(90deg)}
 .lnk.arm{color:var(--danger);font-weight:600}
 .foot{color:var(--mut);font-size:12px;text-align:center;margin:8px 0 20px}
 
-/* Cheat meal y alcohol de cada comida */
-.xt{display:flex;gap:8px;padding:8px 16px 6px}
-.pill{flex:1;min-height:44px;padding:0 12px;border:1.5px solid var(--line);border-radius:22px;background:none;color:var(--mut);font-size:13px;font-weight:600;white-space:nowrap}
-.pill.on{background:var(--terra);border-color:var(--terra);color:var(--bg)}
-.pill.al.on{background:var(--inkc);border-color:var(--inkc)}
-.alc{padding:2px 16px 6px}
-.alc div.ar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0;font-size:15px}
-.alc small{display:block;font-size:12px;line-height:1.3;color:var(--mut)}
-.alc .step button{width:44px}
+/* Cheat meal y alcohol: dos botoncitos en la esquina de cada comida (44 px para el dedo, 38 px a la vista) */
+.mh.x2{padding:6px 10px 2px 16px;gap:4px}
+.mh.x2 h2{flex:1;line-height:1.1}
+.mh.x2 span{padding:0 6px}
+.ib{position:relative;width:44px;height:44px;flex:none;display:grid;place-items:center;padding:0;border:0;background:none}
+.ib i{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;transition:background .15s}
+.ib svg,.ar svg{width:23px;height:23px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ib.on i{background:var(--inkc);border-color:var(--inkc);color:var(--bg)}
+.ib.ch.on i{background:var(--terra);border-color:var(--terra)}
+.ib em{position:absolute;bottom:-3px;right:-2px;min-width:19px;height:19px;border-radius:10px;padding:0 5px;background:var(--amar);color:var(--inkc);font-size:12px;font-style:normal;font-weight:700;line-height:19px;text-align:center}
+.alc{padding:4px 16px 6px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.ar{display:flex;align-items:center;gap:12px;padding:4px 0}
+.ar .nm{flex:1}
+.ar .step button{width:44px}
 .hist .d small.ex{color:var(--terra);font-weight:600}
 
 /* ============ Plan ============ */
@@ -249,8 +254,8 @@ const MED_FIELDS = [ // [clave, nombre, en gráfico]
   ['imc','IMC (kg/m²)',0], ['p6','Suma 6 pliegues (mm)',0], ['p8','Suma 8 pliegues (mm)',1],
 ];
 
-// Alcohol que se puede anotar en una comida: [clave, nombre, unidad].
-const ALCOHOL = [['d','Destilado','vasos o cortos'], ['v','Vino','copas'], ['c','Cerveza','vasos, latas o botellas']];
+// Alcohol que se puede anotar en una comida: [clave, nombre].
+const ALCOHOL = [['d','Destilado'], ['v','Vino'], ['c','Cerveza']];
 
 // Reparto sugerido de los totales diarios entre las comidas de la pauta.
 const SPLIT = {names:PAUTA.map(m=>m.name), weights:[.25,.35,.15,.25]};
@@ -292,6 +297,15 @@ const ICONS = {
   b:'<path d="M9 4.5c3.5-2 7.5.2 7.5 3.8 0 2.4-2 3.2-1.4 5.2.8 2.6-.5 5.5-4.3 6-4 .5-6.8-2.6-6.3-6.6.3-3.4 1.7-6.6 4.5-8.4z"/><path d="M10.5 9.5c-1 1.3-1.4 3-1 4.6"/>',
   x:'<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.2"/>',
 };
+// Íconos de cheat meal (hamburguesa), alcohol (vaso con limón) y cada tipo de alcohol.
+const EXTRA_ICONS = {
+  copete:'<path d="M4 9h13l-1.5 12h-10z"/><path d="M4.6 13.5h11.8"/><path d="M9.5 9 7.5 2.5H5"/><circle cx="17.3" cy="7" r="4.4" fill="#F0F600" stroke="#031926" stroke-width="1.3"/><path d="M17.3 2.8v8.4M13.7 4.9l7.2 4.2M20.9 4.9l-7.2 4.2" stroke="#031926" stroke-width=".9"/><path d="m8 16.2 2.6-.6.6 2.6-2.6.6z" stroke-width="1.3"/>',
+  burger:'<path d="M4 10.5C4 6.8 7.4 4.5 12 4.5s8 2.3 8 6z"/><path d="M3.5 14c1.4 0 1.4 1.2 2.8 1.2S7.7 14 9.1 14s1.5 1.2 2.9 1.2S13.5 14 14.9 14s1.4 1.2 2.8 1.2S19.1 14 20.5 14"/><path d="M4.5 18h15c0 1.5-1 2.5-2.5 2.5H7c-1.5 0-2.5-1-2.5-2.5z"/><path d="M9 7.6h.01M12.5 7h.01M15.5 8.2h.01"/>',
+  d:'<path d="M5 6h14l-1.6 14H6.6z"/><path d="M5.7 12h12.6"/><path d="m9 14.5 3-.6.6 3-3 .6z"/>',
+  v:'<path d="M7.5 3h9c.8 5.5-.8 10-4.5 10S6.7 8.5 7.5 3zM12 13v8M8.5 21h7M7.3 7.5h9.4"/>',
+  c:'<path d="M5 8.5h11V21H5zM16 11h2.5a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 1-1.5 1.5H16M8.7 12.5v5M12.3 12.5v5"/><path d="M5 8.5C3 7 4.5 4.3 6.8 5c.8-2.5 4.4-2.5 5.2-.5C14.5 3.3 17.5 5.5 16 8.5"/>',
+};
+const extraIcon = k => '<svg viewBox="0 0 24 24" aria-hidden="true">'+EXTRA_ICONS[k]+'</svg>';
 const icon = (g, cls) => '<svg viewBox="0 0 24 24"'+(cls ? ' class="'+cls+'"' : '')+' aria-hidden="true">'+ICONS[kindOf(g) || 'x']+'</svg>';
 
 /* =====================================================================
@@ -432,11 +446,15 @@ function itemHTML(m, r, i, on) {
     '<span class="box" aria-hidden="true"></span><span class="nm">1 porción de '+esc(name)+'</span></button></li>';
 }
 const openAlc = new Set(); // comidas con el panel de alcohol abierto
-function extrasHTML(m, x) {
+// Cabecera de una comida: nombre, porciones marcadas, los dos botones y, si está abierto, el panel de alcohol.
+function mealHead(m, x, nd, nt, buttons = true) {
   const v = x && x[m.id] || {}, n = drinksOf(v), open = openAlc.has(m.id), nm = esc(m.name.trim() || 'comida');
-  return '<div class="xt"><button class="pill'+(v.cheat ? ' on' : '')+'" type="button" data-act="cheat" data-m="'+m.id+'" aria-pressed="'+(v.cheat ? 'true' : 'false')+'" aria-label="Cheat meal en '+nm+'">Cheat meal'+(v.cheat ? ' ✓' : '')+'</button>'+
-    '<button class="pill al'+(n ? ' on' : '')+'" type="button" data-act="alcopen" data-m="'+m.id+'" aria-expanded="'+open+'" aria-label="Alcohol en '+nm+(n ? ': '+n : '')+'">'+(n ? 'Alcohol · '+n : '+ Alcohol')+'</button></div>'+
-    (open ? '<div class="alc">'+ALCOHOL.map(([k, l, u]) => '<div class="ar"><span>'+l+'<small>'+u+'</small></span><div class="step">'+
+  const head = '<h2>'+esc(m.name || 'Sin nombre')+'</h2><span class="cnt">'+nd+'/'+nt+'</span>';
+  if (!buttons) return '<div class="mh">'+head+'</div>';
+  return '<div class="mh x2">'+head+
+    '<button class="ib ch'+(v.cheat ? ' on' : '')+'" type="button" data-act="cheat" data-m="'+m.id+'" aria-pressed="'+(v.cheat ? 'true' : 'false')+'" aria-label="Cheat meal en '+nm+'"><i>'+extraIcon('burger')+'</i></button>'+
+    '<button class="ib'+(n ? ' on' : '')+'" type="button" data-act="alcopen" data-m="'+m.id+'" aria-expanded="'+open+'" aria-label="Alcohol en '+nm+': '+n+'"><i>'+extraIcon('copete')+'</i>'+(n ? '<em>'+n+'</em>' : '')+'</button></div>'+
+    (open ? '<div class="alc">'+ALCOHOL.map(([k, l]) => '<div class="ar">'+extraIcon(k)+'<span class="nm">'+l+'</span><div class="step">'+
       '<button type="button" data-act="alcdec" data-m="'+m.id+'" data-a="'+k+'" aria-label="Menos '+l.toLowerCase()+'">−</button><b>'+(v[k] || 0)+'</b>'+
       '<button type="button" data-act="alcinc" data-m="'+m.id+'" data-a="'+k+'" aria-label="Más '+l.toLowerCase()+'">+</button></div></div>').join('')+'</div>' : '');
 }
@@ -447,9 +465,9 @@ function renderHoy() {
     let todo = '', done = '', nd = 0, nt = 0;
     for (const r of m.rows) for (let i = 0; i < r.n; i++) { nt++;
       if (S.day.checked[m.id+'|'+r.id+'|'+i]) { nd++; done += itemHTML(m, r, i, true); } else todo += itemHTML(m, r, i, false); }
-    return '<div class="meal"><div class="mh"><h2>'+esc(m.name || 'Sin nombre')+'</h2><span>'+nd+'/'+nt+'</span></div>'+
+    return '<div class="meal">'+mealHead(m, S.day.x, nd, nt)+
       (todo ? '<ul class="list">'+todo+'</ul>' : '<p class="allok">'+(nt ? 'Listo ✓' : 'Sin porciones; agrégalas en Plan.')+'</p>')+
-      (done ? '<details class="done" data-m="'+m.id+'"'+(openDone.has(m.id) ? ' open' : '')+'><summary>'+nd+(nd === 1 ? ' marcada' : ' marcadas')+'</summary><ul class="list">'+done+'</ul></details>' : '')+extrasHTML(m, S.day.x)+'</div>';
+      (done ? '<details class="done" data-m="'+m.id+'"'+(openDone.has(m.id) ? ' open' : '')+'><summary>'+nd+(nd === 1 ? ' marcada' : ' marcadas')+'</summary><ul class="list">'+done+'</ul></details>' : '')+'</div>';
   }).join('') + '<p style="text-align:center"><button class="lnk" type="button" data-act="uncheck">Desmarcar todo de hoy</button></p>';
 }
 
@@ -571,8 +589,8 @@ function renderDia() {
               : '<p class="hint2" style="margin:0 2px 4px">Toca una porción para marcarla o desmarcarla. Se guarda sola.</p>')+
     m.plan.map(ml => { let items = '', nd = 0, nt = 0;
       for (const r of ml.rows) for (let i = 0; i < r.n; i++) { const on = !!m.checked[ml.id+'|'+r.id+'|'+i]; nt++; if (on) nd++; items += dayItemHTML(ml, r, i, on); }
-      return '<div class="meal"><div class="mh"><h2>'+esc(ml.name || 'Sin nombre')+'</h2><span class="cnt">'+nd+'/'+nt+'</span></div>'+
-        (nt ? '<ul class="list">'+items+'</ul>' : '<p class="allok">Sin porciones.</p>')+(m.legacy ? '' : extrasHTML(ml, e.x))+'</div>'; }).join('')+back;
+      return '<div class="meal">'+mealHead(ml, e.x, nd, nt, !m.legacy)+
+        (nt ? '<ul class="list">'+items+'</ul>' : '<p class="allok">Sin porciones.</p>')+'</div>'; }).join('')+back;
 }
 
 let curRoute = 'hoy', editKey = '', histScroll = 0;
